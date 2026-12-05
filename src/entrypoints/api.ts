@@ -1,0 +1,85 @@
+import fastifyJwt from '@fastify/jwt';
+import Fastify from 'fastify';
+import { ZodError } from 'zod';
+import { authRoutes } from '../modules/auth/index.js';
+import { executionRoutes } from '../modules/execution/index.js';
+import { workflowRoutes } from '../modules/workflow/index.js';
+import { env } from '../shared/config/env.js';
+import { AppError } from '../shared/errors/app-error.js';
+
+export function buildApp() {
+  const app = Fastify({
+    logger: {
+      level: env.LOG_LEVEL,
+    },
+  });
+
+  app.register(fastifyJwt, { secret: env.JWT_SECRET });
+
+  app.setErrorHandler((error, request, reply) => {
+    const requestId = request.id;
+
+    if (error instanceof ZodError) {
+      return reply.status(400).send({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Dữ liệu đầu vào không hợp lệ.',
+          details: error.issues.map((i) => ({
+            field: i.path.join('.') || 'body',
+            reason: i.message,
+          })),
+          requestId,
+        },
+      });
+    }
+
+    if (error instanceof AppError) {
+      return reply.status(error.statusCode).send({
+        error: {
+          code: error.code,
+          message: error.message,
+          ...(error.details ? { details: error.details } : {}),
+          requestId,
+        },
+      });
+    }
+
+    request.log.error({ err: error }, 'Unhandled error');
+    return reply.status(500).send({
+      error: {
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.',
+        requestId,
+      },
+    });
+  });
+
+  app.get('/health', async () => ({ status: 'ok' }));
+
+  app.register(
+    async (v1) => {
+      await v1.register(authRoutes);
+      await v1.register(workflowRoutes);
+      await v1.register(executionRoutes);
+    },
+    { prefix: '/api/v1' },
+  );
+
+  return app;
+}
+
+const isDirectRun =
+  process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*\//, ''));
+
+if (isDirectRun) {
+  const app = buildApp();
+  app
+    .listen({ port: env.PORT, host: '0.0.0.0' })
+    .then(() => {
+      app.log.info(`API Server đang chạy tại http://localhost:${env.PORT}`);
+    })
+    .catch((err) => {
+      app.log.error(err);
+      process.exit(1);
+    });
+}

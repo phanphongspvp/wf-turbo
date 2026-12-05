@@ -1,0 +1,178 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Lộ trình System Design</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: header + tiến độ, tab dính, timeline 12 tuần chọn phase, chi tiết bên dưới. Một giao diện tối trầm. */
+:root{color-scheme:dark;--bg:#171b21;--surface:#1e232b;--raise:#262d37;--line:#323a46;--fg:#d8dde4;--muted:#929daa;--accent:#8fb3a8;--accent-dim:#2a3a39;--warn:#c4ab7e;
+--sans:"Be Vietnam Pro",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.65 var(--sans)}
+.wrap{max-width:1040px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.25;margin:0 0 6px;text-wrap:balance}
+h2{font-size:1.3rem;margin:0 0 4px}h3{font-size:.98rem;margin:0 0 10px}
+p{margin:0 0 10px;max-width:70ch}.muted{color:var(--muted)}a{color:var(--accent)}
+.bar{height:6px;background:var(--raise);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.total{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}.total .bar{flex:1;min-width:160px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:11;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:22px 0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button{padding:11px 14px;white-space:nowrap;color:var(--muted);border-bottom:2px solid transparent}
+nav button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.timeline{display:grid;grid-template-columns:repeat(7,minmax(112px,1fr));gap:6px;overflow-x:auto;padding:3px 3px 8px}
+.step{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.step small{font:12px var(--mono);color:var(--muted)}.step b{font-weight:600;font-size:.88rem;line-height:1.4;flex:1}
+.step:hover{background:var(--raise)}.step[aria-pressed=true]{border-color:var(--accent);background:var(--accent-dim)}
+.head{margin:24px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;align-items:start}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;min-width:0}
+.full{grid-column:1/-1}
+ul,ol{margin:0;padding-left:20px}li{margin:3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font:12.5px var(--mono);background:var(--raise);border:1px solid var(--line);border-radius:4px;padding:3px 8px}
+.chip.hit{border-color:var(--warn);color:var(--warn)}
+.sub{font-size:.85rem;color:var(--muted);margin:12px 0 6px}.sub:first-of-type{margin-top:0}
+label.chk{display:flex;gap:10px;align-items:flex-start;padding:4px 0;cursor:pointer}
+label.chk input{margin-top:5px;accent-color:var(--accent);flex:none;width:15px;height:15px}
+label.chk input:checked+span{color:var(--muted);text-decoration:line-through}
+pre{margin:0;font:12.5px/1.55 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
+details{border-top:1px solid var(--line);padding:8px 0}details:first-of-type{border-top:0}summary{cursor:pointer;font-weight:500}details>*:not(summary){margin-top:8px}
+input[type=search]{width:100%;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;margin-bottom:14px}
+.results button{display:block;width:100%;text-align:left;padding:6px 0;border-bottom:1px solid var(--line)}.results{margin-bottom:16px}
+.stack{display:flex;flex-direction:column;gap:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+<h1>Personal Workflow &amp; Job Automation Platform</h1>
+<p class="muted">Học System Design từ nền tảng đến Production bằng cách tự thiết kế và xây dựng. Khoảng 12 tuần, 30–60 phút mỗi ngày.</p>
+<div class="total"><span id="totalText"></span><div class="bar"><i id="totalBar"></i></div></div>
+</header>
+<nav role="tablist" id="tabs"></nav>
+<main id="view"></main>
+</div>
+
+<script>
+const L=s=>s.split("|");
+const P=[
+{t:"Hiểu bài toán và phạm vi",w:"Trước khi bắt đầu",out:"Project Brief",goal:"Biết rõ mình đang xây dựng sản phẩm gì trước khi thiết kế kiến trúc.",
+kw:[["Keywords","Functional Requirements|Non-functional Requirements|User Stories|Use Cases|Constraints|Acceptance Criteria|MVP|Scope Management"]],
+ex:[["Bước 1 · Người dùng","Phiên bản đầu chỉ có người sở hữu tài khoản và tạo Workflow của họ|Workspace và nhiều thành viên mở rộng sau"],["Bước 2 · Functional Requirements","Tạo, sửa, xóa Workflow|Định nghĩa các bước trong Workflow|Chạy Workflow thủ công|Theo dõi trạng thái Execution|Xem lịch sử thực thi|Retry một Execution thất bại"],["Bước 3 · Non-functional Requirements","Dữ liệu không mất khi restart|Execution có thể truy vết và có trạng thái rõ ràng|Lỗi của một Workflow không làm sập ứng dụng|Không truy cập được dữ liệu ngoài quyền|Triển khai được trên máy chủ nhỏ"]],
+dl:"docs/project-brief.md|docs/requirements.md|docs/use-cases.md|docs/scope.md",
+done:"Giải thích được trong 3–5 phút: sản phẩm giải quyết vấn đề gì|Nói rõ người dùng làm được gì|Nói rõ bản đầu có gì và chưa làm gì|Nêu được các yêu cầu phi chức năng quan trọng nhất"},
+{t:"Architecture Fundamentals",w:"Tuần 1–2",out:"Architecture Design",goal:"Hiểu cách chia hệ thống thành các thành phần và cách chúng phụ thuộc, giao tiếp với nhau.",
+table:["Keyword","Cần hiểu",[["Monolithic Architecture","Một ứng dụng triển khai thống nhất"],["Modular Monolith","Một ứng dụng nhưng chia module rõ ràng"],["Microservices","Các service độc lập"],["Layered Architecture","Phân chia các tầng"],["Clean Architecture","Quy tắc phụ thuộc"],["Domain-Driven Design","Mô hình hóa nghiệp vụ"],["C4 Model","Context, Container, Component, Code"],["Architecture Decision Record","Ghi lại quyết định kiến trúc"],["Coupling & Cohesion","Mức độ phụ thuộc và gắn kết"]]],
+ex:[["Thứ tự nghiên cứu","Monolith là gì?|Modular Monolith khác Monolith đơn giản thế nào?|Vì sao không nên vội dùng Microservices?|Layered Architecture giải quyết vấn đề gì?|C4 Model mô tả kiến trúc ra sao?|ADR dùng khi nào?"],["Tự trả lời","Module Workflow có nên gọi trực tiếp Database?|Execution có phụ thuộc Workflow không?|Scheduler nằm trong API Server hay tiến trình riêng?|Khi nào cần tách Worker?|Có nên tách Notification thành service riêng?"]],
+code:["Module đề xuất ban đầu","Application\n├── Auth\n├── Workflow\n├── Execution\n├── Schedule\n├── Notification\n└── Shared\n    ├── Database\n    ├── Logger\n    └── Error Handling"],
+dl:"system-context.md|container-diagram.md|component-diagram.md|architecture.md|adr/001-modular-monolith.md|adr/002-database-choice.md",
+done:"Vẽ được System Context Diagram|Vẽ được Container Diagram|Mô tả được các module và trách nhiệm|Giải thích được vì sao chọn Modular Monolith|Nêu được điều kiện khiến phải đổi kiến trúc"},
+{t:"Database & API Design",w:"Tuần 3–4",out:"ERD, Schema, API Contract",goal:"Thiết kế được dữ liệu, quan hệ giữa các bảng và hợp đồng giao tiếp của hệ thống.",
+kw:[["Database","ERD|Entity|Relationship|Normalization|Primary Key|Foreign Key|Indexing|Composite Index|Transaction|ACID|Isolation Level|MVCC|Optimistic Locking|Database Migration|Connection Pool"],["API","REST API|HTTP Methods|HTTP Status Codes|API Contract|OpenAPI|Request Validation|Pagination|Filtering|Sorting|API Versioning|Idempotency Key"]],
+table:["Bảng","Trách nhiệm",[["users","Người dùng"],["workflows","Định nghĩa Workflow"],["workflow_steps","Các bước của Workflow"],["executions","Mỗi lần chạy"],["execution_steps","Kết quả từng bước"],["execution_logs","Nhật ký thực thi"],["schedules","Lịch chạy"]]],
+note:"Bổ sung Workspace và các bảng liên quan khi bắt đầu làm Multi-tenancy.",
+code:["API ban đầu","POST   /workflows\nGET    /workflows\nGET    /workflows/:id\nPUT    /workflows/:id\nDELETE /workflows/:id\n\nPOST   /workflows/:id/executions\nGET    /executions/:id\nGET    /executions/:id/logs\nPOST   /executions/:id/retry"],
+ex:[["Bài tập Database","Một Workflow nhiều Step, mô hình hóa thế nào?|Workflow và Execution quan hệ ra sao?|Execution có cần lưu bản chụp Workflow Definition?|Workflow bị sửa khi đang chạy thì dùng phiên bản nào?|Index nào cho truy vấn Execution theo Workflow và thời gian?|Làm sao tránh cập nhật trạng thái đồng thời?"],["Bài tập API","API tạo Execution có cần trả kết quả ngay?|Job chạy lâu thì API trả về gì?|Phân trang Execution History thế nào?|Client gửi cùng request hai lần thì sao?|Phân biệt lỗi Validation, Business, Infrastructure?"]],
+dl:"database/erd.md|database/schema.md|database/indexing-strategy.md|database/migration-strategy.md|OpenAPI Specification|Request/Response Examples|Error Response Convention|API Versioning Decision",
+done:"Giải thích được cấu trúc dữ liệu và hợp đồng API mà không cần nhìn code"},
+{t:"Core Workflow Application",w:"Tuần 5–6",out:"V1 chạy được",goal:"Xây dựng phiên bản đầu tiên có thể tạo và thực thi Workflow.",
+kw:[["Keywords","Modular Monolith|Business Logic|Domain Model|Workflow Definition|Node|Execution|Execution History|State Management|Validation|Unit Testing|Integration Testing"]],
+ex:[["Phạm vi","Chỉ 3 loại Node: HTTP Request, Condition, Delay|Chưa cần drag-and-drop, định nghĩa Workflow bằng JSON"],["Bài tập","Validate Workflow Definition thế nào?|Node nào chạy trước?|Truyền kết quả Node trước sang Node sau thế nào?|Execution lưu dữ liệu lúc nào?|Node lỗi thì trạng thái Execution đổi ra sao?"]],
+code:["Ví dụ Workflow","{\n  \"name\": \"Check Website\",\n  \"steps\": [\n    { \"id\": \"request\", \"type\": \"http\",\n      \"config\": { \"url\": \"https://example.com\", \"method\": \"GET\" } },\n    { \"id\": \"check\", \"type\": \"condition\",\n      \"config\": { \"field\": \"statusCode\", \"operator\": \"equals\", \"value\": 200 } }\n  ]\n}"],
+code2:["Execution State","PENDING\n   |\n   v\nRUNNING\n   |\n   +----> COMPLETED\n   |\n   +----> FAILED\n   |\n   +----> CANCELLED"],
+dl:"Backend API|Frontend Dashboard|Workflow CRUD|Manual Execution|Execution History|Unit và Integration Tests",
+done:"Tạo được Workflow và chạy thủ công|Xem được trạng thái và kết quả từng bước"},
+{t:"Workflow Engine & Job Processing",w:"Tuần 7–8",out:"V2 có Queue, Worker",goal:"Giai đoạn nhiều kiến thức System Design quan trọng nhất.",
+kw:[["Workflow Engine","Workflow Engine|Workflow Parser|DAG|Node-based Execution|Task Dependency|State Machine|Execution Context|Conditional Branching|Workflow Versioning|Resume Execution"],["Job Processing","Job Queue|Producer|Consumer|Worker|Worker Pool|Message Broker|Redis|BullMQ|RabbitMQ|Job Lifecycle|Concurrency Control"],["Scheduling","Job Scheduler|Cron Expression|Recurring Jobs|Delayed Jobs|Timezone Handling|Missed Schedule|Scheduler Lock"]],
+ex:[["Cần hiểu về Engine","Workflow được biểu diễn thành dữ liệu thế nào?|DAG khác danh sách bước tuần tự thế nào?|Tìm Node đủ điều kiện chạy thế nào?|Xử lý Node phụ thuộc nhau thế nào?|Lưu trạng thái để Resume thế nào?|Giữ Execution không bị ảnh hưởng khi Definition đổi?"],["Bài tập Job Processing","API và Queue có trách nhiệm gì?|Worker lấy Job thế nào?|Giới hạn số Job đồng thời thế nào?|Worker chết giữa chừng thì sao?|Dừng Worker mà không mất việc?|Khôi phục Job bị kẹt?"],["Bài tập Scheduling","Lịch 8 giờ sáng được lưu thế nào?|Restart thì lịch còn không?|Hai Scheduler cùng chạy thì sao?|Server tắt đúng giờ chạy thì xử lý thế nào?|Timezone và DST ảnh hưởng ra sao?"]],
+code:["Kiến trúc mục tiêu","        API Server\n            |\n            v\n        PostgreSQL\n            |\n            v\n        Scheduler\n            |\n            v\n       Redis Queue\n            |\n      +-----+-----+\n      v           v\n   Worker 1    Worker 2\n      |           |\n      +-----+-----+\n            v\n        PostgreSQL"],
+dl:"Worker Process|Redis Queue|Scheduler|Job State Management|Retry cơ bản|Execution cập nhật realtime",
+done:"API không phải chờ Job hoàn thành|Worker xử lý Job độc lập|Chạy được nhiều Worker|Job và Execution được theo dõi|Restart không làm mất lịch đã lưu"},
+{t:"Reliability & Security",w:"Tuần 9–10",out:"Xử lý lỗi, bảo vệ dữ liệu",goal:"Chứng minh hệ thống xử lý được các lỗi phổ biến và bảo vệ được dữ liệu.",
+kw:[["Reliability","Idempotency|At-most-once Delivery|At-least-once Delivery|Exactly-once Semantics|Retry|Exponential Backoff|Timeout|Dead Letter Queue|Transactional Outbox|Distributed Lock|Race Condition|Failure Recovery|Graceful Shutdown|Circuit Breaker"],["Security","Authentication|Authorization|RBAC|Multi-tenancy|Tenant Isolation|Secrets Management|Audit Logging|Rate Limiting|SSRF|Input Validation"]],
+table:["Tình huống phải mô phỏng","Câu hỏi",[["Worker bị kill","Job có được xử lý lại?"],["Xử lý xong nhưng chưa cập nhật DB","Tránh tác dụng phụ lặp thế nào?"],["Redis mất kết nối","API và Scheduler phản ứng ra sao?"],["DB mất kết nối","Worker có chạy tiếp không?"],["Hai Worker nhận cùng Job","Tránh xử lý trùng thế nào?"],["Job chạy quá lâu","Khi nào Timeout?"],["Retry liên tục","Tránh tạo tải lớn hơn thế nào?"],["Scheduler chạy hai bản","Tránh Execution trùng thế nào?"]]],
+ex:[["Failure Injection (ghi lại cách phục hồi)","Kill Worker khi Job đang chạy|Ngắt Redis|Ngắt Database|Restart toàn bộ ứng dụng|Tạo nhiều request đồng thời|Cố ý cho một Job thất bại liên tục"],["Chống SSRF (rủi ro riêng của dự án)","Chặn localhost và private IP|Chặn metadata endpoint của Cloud Provider|Kiểm tra redirect|Giới hạn thời gian và kích thước response|Quản lý credentials, secrets an toàn|Không ghi secrets vào log"]],
+dl:"Failure Test Report|Retry Policy|Idempotency Strategy|Security Checklist|Authorization Tests|SSRF Protection Design",
+done:"Chứng minh được hệ thống xử lý các lỗi phổ biến, không chỉ chạy trong điều kiện lý tưởng"},
+{t:"Production & Observability",w:"Tuần 11–12",out:"Deploy, Monitoring, Backup",goal:"Đưa hệ thống lên Production với khả năng quan sát, khôi phục và đo hiệu năng.",
+kw:[["Infrastructure","Docker|Docker Compose|Container Networking|Reverse Proxy|Nginx|Caddy|TLS|CI/CD|GitHub Actions|Deployment|Environment Variables|Secrets|Health Check|Blue-Green Deployment|Rolling Deployment|Backup & Restore|Infrastructure as Code"],["Observability","Structured Logging|Metrics|Distributed Tracing|OpenTelemetry|Prometheus|Grafana|Alerting|Correlation ID|Health Check|SLI|SLO|Error Budget"],["Performance","Load Testing|Stress Testing|Throughput|Latency|Bottleneck|Connection Pooling|Query Optimization|Horizontal Scaling|Vertical Scaling|Load Balancing|Database Replication|Caching|Sharding"]],
+table:["Metric","Ý nghĩa",[["Request Latency","Thời gian phản hồi API"],["Error Rate","Tỷ lệ lỗi"],["Queue Depth","Số Job đang chờ"],["Job Execution Time","Thời gian chạy Job"],["Job Failure Rate","Tỷ lệ Job thất bại"],["Worker Utilization","Mức sử dụng Worker"],["DB Connections","Số kết nối Database"],["Scheduler Lag","Độ trễ so với lịch dự kiến"]]],
+ex:[["Việc cần làm","Containerize API, Worker, Scheduler|Chạy PostgreSQL và Redis|Thiết lập Reverse Proxy và HTTPS|Tạo CI Pipeline, tự chạy test trước khi deploy|Tạo Health Check|Backup Database và thử Restore"],["Bài tập hiệu năng","Tạo nhiều Workflow và Execution đồng thời|Tăng số Worker|Theo dõi Queue Depth, đo API Latency|Xác định DB hay Worker là bottleneck|So sánh trước và sau tối ưu"]],
+note:"Không đặt con số hiệu năng tùy ý. Xác định mục tiêu tải từ yêu cầu sản phẩm, tài nguyên máy chủ và kết quả đo thực tế.",
+dl:"Production Docker Compose|CI/CD Pipeline|Monitoring Dashboard|Alert Rules|Backup & Restore Procedure|Load Test Report|Deployment Documentation",
+done:"Hệ thống đã deploy|Có monitoring|Có backup và khôi phục được|Có số liệu chứng minh hiệu năng"}
+];
+const DOD=[["Sản phẩm","Tạo và quản lý Workflow|Có các loại Node cơ bản|Chạy Workflow thủ công|Chạy Workflow theo lịch|Có Queue và Worker|Có Execution History|Có Retry và Failure Handling|Có Dashboard theo dõi|Có Authentication và Authorization"],["System Design","Requirement Document|C4 Architecture Diagrams|ERD và Database Design|API Contract|ADR cho quyết định quan trọng|Reliability Strategy|Security Design|Scalability Analysis"],["Production","Docker Deployment|CI/CD|HTTPS|Logging và Metrics|Monitoring và Alerting|Backup và Restore Test|Load Test Report|Hướng dẫn vận hành và xử lý sự cố"]];
+const QS=[["Architecture","Vì sao chọn Modular Monolith?|Module nào sở hữu dữ liệu nào?|Khi nào cần tách Worker?|Khi nào cần Microservices?"],["Database","Source of Truth là gì?|Khi nào cần Transaction?|Index nào thực sự cần?|Quản lý dữ liệu lịch sử lớn thế nào?"],["Workflow Engine","Workflow được lưu và phiên bản hóa thế nào?|Quản lý Dependency thế nào?|Resume Execution thế nào?|Kiểm soát Node chạy đồng thời thế nào?"],["Distributed Systems","Message bị gửi hai lần thì sao?|Worker chết thì sao?|DB và Queue không đồng bộ thì sao?|Làm sao tránh mất Job?"],["Reliability","Phát hiện Failure bằng cách nào?|Retry bao nhiêu lần?|Khi nào chuyển sang Dead Letter Queue?|Phục hồi sau sự cố thế nào?"],["Security","Ai được thực thi Workflow?|Cách ly dữ liệu thế nào?|Bảo vệ Secrets thế nào?|Ngăn SSRF thế nào?"],["Production","Làm sao biết hệ thống có vấn đề?|Xác định bottleneck thế nào?|Backup và restore thế nào?|Deploy ít downtime thế nào?"]];
+
+const KEY="wf-roadmap-v1";let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let tab="road",cur=0,q="";
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const ul=(s,tag="ul")=>`<${tag}>${L(s).map(x=>`<li>${esc(x)}</li>`).join("")}</${tag}>`;
+const box=(h,b,c="")=>`<section class="box ${c}"><h3>${h}</h3>${b}</section>`;
+const table=(h,rows)=>`<div class="tbl"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+const checks=(pre,s)=>L(s).map(x=>{const id=pre+":"+x;return `<label class="chk"><input type="checkbox" data-id="${esc(id)}" ${S[id]?"checked":""}><span>${esc(x)}</span></label>`}).join("");
+const ids=i=>[...L(P[i].dl).map(x=>`p${i}d:${x}`),...L(P[i].done).map(x=>`p${i}c:${x}`)];
+const pct=a=>Math.round(a.filter(k=>S[k]).length/a.length*100);
+function progress(){
+  const all=P.flatMap((_,i)=>ids(i)),n=all.filter(k=>S[k]).length;
+  $("#totalText").textContent=`Tiến độ các phase: ${n}/${all.length} mục (${pct(all)}%)`;$("#totalBar").style.width=pct(all)+"%";
+  P.forEach((_,i)=>{const e=$("#pb"+i);if(e)e.style.width=pct(ids(i))+"%"});
+}
+function detail(){
+  const p=P[cur],hit=x=>q&&x.toLowerCase().includes(q)?" hit":"";
+  let h=`<div class="head"><h2>Phase ${cur}: ${esc(p.t)}</h2><p class="muted">${p.w} · Kết quả: ${p.out}</p><p>${p.goal}</p></div><div class="grid">`;
+  if(p.kw)h+=box("Keywords cần học",p.kw.map(([n,s])=>`<div class="sub">${n}</div><div class="chips">${L(s).map(x=>`<span class="chip${hit(x)}">${esc(x)}</span>`).join("")}</div>`).join(""),"full");
+  if(p.table)h+=box(p.table[0],table(p.table.slice(0,2),p.table[2].map(r=>r.map((c,j)=>j?c:`<span class="${hit(c).trim()?"chip hit":""}">${c}</span>`))));
+  if(p.code)h+=box(p.code[0],`<pre>${esc(p.code[1])}</pre>`);
+  if(p.code2)h+=box(p.code2[0],`<pre>${esc(p.code2[1])}</pre>`);
+  h+=box("Việc làm và bài tập",p.ex.map(([n,s],j)=>`<details ${j?"":"open"}><summary>${n}</summary>${ul(s)}</details>`).join("")+(p.note?`<p class="muted" style="margin-top:10px">${p.note}</p>`:""));
+  h+=box("Deliverables",checks(`p${cur}d`,p.dl))+box("Tiêu chí hoàn thành",checks(`p${cur}c`,p.done));
+  return h+"</div>";
+}
+function search(){
+  if(q.length<2)return "";
+  const r=P.map((p,i)=>{const words=[...(p.kw||[]).flatMap(k=>L(k[1])),...(p.table?p.table[2].map(x=>x[0]):[])];const m=[...new Set(words.filter(w=>w.toLowerCase().includes(q)))];return m.length?`<button data-phase="${i}"><b>Phase ${i}</b> · ${m.map(esc).join(", ")}</button>`:""}).join("");
+  return r||'<p class="muted">Không có keyword nào khớp. Thử từ ngắn hơn, ví dụ "lock".</p>';
+}
+const V={
+road:["Lộ trình",()=>`<input type="search" id="q" placeholder="Tìm keyword, ví dụ: idempotency, index, queue" aria-label="Tìm keyword" value="${esc(q)}"><div class="results" id="results">${search()}</div>
+<div class="timeline">${P.map((p,i)=>`<button class="step" data-phase="${i}" aria-pressed="${i==cur}"><small>Phase ${i} · ${i?p.w:"Chuẩn bị"}</small><b>${p.t}</b><span class="bar"><i id="pb${i}"></i></span></button>`).join("")}</div><div id="detail">${detail()}</div>`],
+project:["Dự án",()=>`<div class="grid">
+${box("Ý tưởng",`<p>Nền tảng để tạo, lên lịch, thực thi và theo dõi quy trình tự động. Giống n8n ở vài ý tưởng nhưng chỉ là một Workflow Engine nhỏ, dễ hiểu, mở rộng dần.</p>${ul("Kiểm tra website mỗi ngày|Gọi API theo lịch|Kiểm tra dữ liệu và rẽ nhánh|Thông báo khi công việc thất bại|Chạy chuỗi tác vụ phụ thuộc|Theo dõi lịch sử và kết quả")}`)}
+${box("Luồng ví dụ: kiểm tra website",`<pre>Scheduler\n    |\n    v\nHTTP Request\n    |\n    v\nCheck HTTP Status\n    |\n    +-- 200 --> Save Result --> Completed\n    |\n    +-- Error --> Retry\n          |\n          +-- Success --> Save Result\n          |\n          +-- Exhausted --> Send Alert --> Failed</pre>`)}
+${box("Người dùng làm được gì",ul("Tạo Workflow|Thêm các bước thực thi|Chọn chạy thủ công hoặc theo lịch|Hệ thống tạo một Execution|Các bước chạy theo thứ tự và điều kiện|Theo dõi trạng thái|Thất bại thì áp dụng Retry|Lưu lịch sử để tra cứu","ol"),"full")}
+${box("Phạm vi theo phiên bản",table(["Phiên bản","Phạm vi","Mục tiêu học"],[["V1 Core","Workflow, Node, Execution, History","Architecture, Database, API"],["V2 Automation","Scheduler, Queue, Worker, Retry","Workflow Engine, Distributed Systems"],["V3 Production","Security, Monitoring, Backup, Scaling","Reliability, Infrastructure, Operations"]])+'<p style="margin-top:12px;color:var(--warn)">Chưa làm ngay: drag-and-drop editor, plugin marketplace, hàng trăm loại Node, Kubernetes, Microservices, Kafka, multi-region.</p>',"full")}
+${box("Tech stack định hướng",table(["Thành phần","Công nghệ","Vai trò"],[["Frontend","React + Vite","Dashboard quản lý Workflow"],["Backend","Node.js + Fastify + TypeScript","API và Business Logic"],["Database","PostgreSQL","Lưu dữ liệu bền vững"],["ORM","Prisma","Schema và Migration"],["Queue","BullMQ + Redis","Phân phối Job"],["Realtime","SSE","Cập nhật Execution"],["Validation","Zod","Validate dữ liệu"],["Testing","Vitest + Playwright","Unit, Integration, E2E"],["Load testing","k6","Kiểm tra tải"],["Container","Docker Compose","Chạy các thành phần"],["CI/CD","GitHub Actions","Build, Test, Deploy"],["Monitoring","Prometheus + Grafana","Metrics và Dashboard"]]),"full")}
+${box("Thứ tự đưa công nghệ vào",ul("Fastify + PostgreSQL|Worker chạy độc lập, vẫn dùng PostgreSQL quản lý tác vụ|Hiểu Queue rồi mới thêm Redis + BullMQ|Thêm SSE khi cần cập nhật giao diện|Thêm Prometheus + Grafana khi cần theo dõi Production","ol"))}
+${box("Cấu trúc thư mục",`<pre>project/\n├── apps/{web,api}/\n├── workers/{execution-worker,scheduler}/\n├── packages/shared/\n├── infra/{docker,monitoring}/\n├── docs/\n│   ├── 00-project-brief.md\n│   ├── 01-requirements.md\n│   ├── 02-system-design/\n│   │   ├── context.md\n│   │   ├── architecture.md\n│   │   ├── database.md\n│   │   ├── api.md\n│   │   ├── workflow-engine.md\n│   │   ├── job-processing.md\n│   │   ├── reliability.md\n│   │   ├── security.md\n│   │   └── scalability.md\n│   ├── 03-adr/\n│   ├── 04-test-reports/\n│   ├── 05-deployment/\n│   └── 06-operations/\n└── README.md</pre><p class="muted" style="margin-top:10px">Không cần tạo sẵn file rỗng từ ngày đầu.</p>`)}
+</div>`],
+method:["Phương pháp",()=>`<div class="grid">
+${box("Việc cần làm đầu tiên",ul("Viết Project Brief một trang|Viết Functional Requirements cho bản đầu|Viết Non-functional Requirements|Vẽ System Context Diagram|Nghiên cứu Monolith và Modular Monolith|Đề xuất kiến trúc phiên bản đầu|Ghi quyết định bằng ADR","ol")+'<p style="margin-top:10px;color:var(--warn)">Đừng bắt đầu bằng việc cài Redis, RabbitMQ hay viết Worker. Xong các bước trên mới sang Database Design.</p>')}
+${box("Bắt đầu từ vấn đề, không từ công nghệ",ul("Vấn đề nào cần giải quyết?|Yêu cầu chức năng là gì?|Giới hạn thời gian, dữ liệu, chi phí, tài nguyên?|Có những phương án nào?|Ưu nhược của từng phương án?|Chọn phương án nào, vì sao?|Kiểm chứng thế nào?","ol"))}
+${box("Quy trình cho mỗi keyword",table(["Bước","Việc làm"],[["1. Understand","Khái niệm là gì?"],["2. Problem","Giải quyết vấn đề gì?"],["3. Alternatives","Có cách khác không?"],["4. Trade-off","Ưu và nhược điểm?"],["5. Design","Áp dụng vào dự án thế nào?"],["6. Implement","Triển khai thử"],["7. Verify","Test và mô phỏng lỗi"],["8. Document","Ghi lại quyết định và kết quả"]]))}
+${box("Mẫu ADR",`<pre># ADR: [Tên quyết định]\n\n## Context\nVấn đề cần giải quyết.\n\n## Options\nCác phương án đã cân nhắc.\n\n## Decision\nPhương án được chọn.\n\n## Trade-offs\nƯu điểm, nhược điểm, giới hạn.\n\n## Consequences\nẢnh hưởng đến hệ thống.\n\n## Verification\nCách kiểm chứng quyết định.</pre>`)}
+${box("Ví dụ áp dụng",table(["",""],[["Vấn đề","Tác vụ cần chạy lúc 8 giờ sáng"],["Câu hỏi","Nếu ứng dụng tắt lúc 8 giờ thì sao?"],["Yêu cầu","Tác vụ đến hạn phải được phát hiện sau khi khởi động lại"],["Thiết kế","Lưu lịch trong Database, Scheduler truy vấn lịch đến hạn"],["Kiểm chứng","Tắt app trước giờ chạy, bật lại sau đó và kiểm tra tác vụ quá hạn"]]))}
+${box("Vai trò của AI Coding Agent",'<div class="sub">Nên dùng để</div>'+ul("Giải thích tài liệu, thuật ngữ|Đưa ra nhiều phương án|Review ERD, API, Architecture Diagram|Sinh code từ thiết kế đã duyệt|Viết test và kịch bản lỗi|Review security và performance")+'<p style="margin-top:10px">Developer sở hữu Requirement, Architecture, Trade-off và Acceptance Criteria. Không để AI tự quyết kiến trúc rồi chỉ kiểm tra code có chạy.</p>')}
+</div>`],
+ask:["Câu hỏi",()=>`<p class="muted">Tự hỏi lại liên tục trong suốt dự án.</p><div class="grid">${QS.map(([n,s])=>box(n,ul(s))).join("")}</div>`],
+done:["Hoàn thành & tài liệu",()=>`<div class="grid">${DOD.map(([n,s],i)=>box("Definition of Done: "+n,checks("dod"+i,s))).join("")}
+${box("Nguồn học",table(["Chủ đề","Nguồn"],[["System Design","System Design Primer","https://github.com/donnemartin/system-design-primer"],["Architecture","C4 Model","https://c4model.com/"],["Software Architecture","Microsoft Architecture Center","https://learn.microsoft.com/en-us/azure/architecture/"],["Database","PostgreSQL","https://www.postgresql.org/docs/"],["Redis","Redis","https://redis.io/docs/latest/"],["Queue","BullMQ","https://docs.bullmq.io/"],["RabbitMQ","RabbitMQ Tutorials","https://www.rabbitmq.com/tutorials"],["Workflow Reference","n8n Docs","https://docs.n8n.io/"],["Workflow Source","n8n GitHub","https://github.com/n8n-io/n8n"],["Docker","Docker Docs","https://docs.docker.com/"],["Observability","OpenTelemetry","https://opentelemetry.io/docs/"],["Metrics","Prometheus","https://prometheus.io/docs/"],["Load Testing","k6","https://grafana.com/docs/k6/latest/"],["Security","OWASP Cheat Sheets","https://cheatsheetseries.owasp.org/"]].map(([a,b,u])=>[a,`<a href="${u}" target="_blank" rel="noopener">${b}</a>`])))}
+${box("Cách đọc tài liệu",ul("Đọc phần Overview|Hiểu Problem và Use Cases|Xem Diagram hoặc Example|Đọc Limitations và Failure Modes|Thử áp dụng vào dự án|Ghi lại điều đã học","ol")+'<p style="margin-top:14px">Đánh giá tiến độ bằng khả năng giải thích vấn đề, đưa phương án, hiểu Trade-off và chứng minh thiết kế qua kiểm thử, không bằng số dòng code hay số công nghệ.</p>')}
+</div>`]};
+function render(){
+  $("#tabs").innerHTML=Object.entries(V).map(([k,v])=>`<button role="tab" data-tab="${k}" aria-selected="${k==tab}">${v[0]}</button>`).join("");
+  $("#view").innerHTML=V[tab][1]();progress();
+}
+function pick(i){cur=i;document.querySelectorAll(".step").forEach(b=>b.setAttribute("aria-pressed",b.dataset.phase==i));$("#detail").innerHTML=detail();progress()}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab]"),p=e.target.closest("[data-phase]");
+  if(t){tab=t.dataset.tab;render()}else if(p)pick(+p.dataset.phase);
+});
+document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value.trim().toLowerCase();$("#results").innerHTML=search();$("#detail").innerHTML=detail();progress()}});
+document.addEventListener("change",e=>{const id=e.target.dataset.id;if(id){S[id]=e.target.checked;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}progress()}});
+render();
+</script>
+
+</body></html>

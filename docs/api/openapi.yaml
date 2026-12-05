@@ -1,0 +1,426 @@
+openapi: 3.1.0
+info:
+  title: Personal Workflow & Job Automation API
+  version: 1.0.0
+  description: >
+    Hợp đồng REST API phiên bản V1 cho nền tảng tự động hóa Workflow cá nhân.
+    Mọi endpoint (trừ Auth) yêu cầu Bearer JWT.
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local Development (V1)
+
+security:
+  - BearerAuth: []
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Đăng ký tài khoản mới
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthCredentials'
+      responses:
+        '201':
+          description: Đăng ký thành công
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập và nhận JWT access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthCredentials'
+      responses:
+        '200':
+          description: Đăng nhập thành công
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /workflows:
+    post:
+      tags: [Workflows]
+      summary: Tạo Workflow mới kèm danh sách steps
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowInput'
+      responses:
+        '201':
+          description: Đã tạo Workflow
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+    get:
+      tags: [Workflows]
+      summary: Lấy danh sách Workflow của người dùng hiện tại
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Danh sách Workflow (phân trang cursor)
+
+  /workflows/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [Workflows]
+      summary: Xem chi tiết một Workflow và các bước
+      responses:
+        '200':
+          description: Chi tiết Workflow
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    put:
+      tags: [Workflows]
+      summary: Cập nhật Workflow và tăng version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowInput'
+      responses:
+        '200':
+          description: Đã cập nhật Workflow
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    delete:
+      tags: [Workflows]
+      summary: Soft-delete Workflow và tắt các Schedule liên quan
+      responses:
+        '204':
+          description: Đã xóa mềm Workflow
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /workflows/{id}/executions:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags: [Executions]
+      summary: Kích hoạt chạy Workflow thủ công (bất đồng bộ)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: UUID do client sinh cho mỗi hành động để chống tạo trùng khi retry mạng.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: Đã tiếp nhận và đưa vào hàng đợi xử lý
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionAccepted'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+    get:
+      tags: [Executions]
+      summary: Lịch sử Execution của một Workflow (Cursor Pagination)
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ExecutionStatus'
+      responses:
+        '200':
+          description: Danh sách Execution theo thời gian mới nhất
+
+  /executions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [Executions]
+      summary: Xem trạng thái và kết quả từng bước của Execution
+      responses:
+        '200':
+          description: Chi tiết Execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionDetail'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /executions/{id}/logs:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [Executions]
+      summary: Xem nhật ký thực thi của Execution
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Danh sách log theo thứ tự thời gian
+
+  /executions/{id}/retry:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags: [Executions]
+      summary: Chạy lại một Execution đã FAILED
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: Đã đưa Execution vào hàng đợi chạy lại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionAccepted'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CursorParam:
+      name: cursor
+      in: query
+      required: false
+      description: Base64 cursor trả về từ trang trước (`nextCursor`).
+      schema:
+        type: string
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+    AuthCredentials:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    StepType:
+      type: string
+      enum: [http, condition, delay]
+
+    ExecutionStatus:
+      type: string
+      enum: [PENDING, RUNNING, SUCCEEDED, FAILED, CANCELLED]
+
+    WorkflowStepInput:
+      type: object
+      required: [stepKey, type, config]
+      properties:
+        stepKey:
+          type: string
+          example: fetch_site
+        type:
+          $ref: '#/components/schemas/StepType'
+        config:
+          type: object
+          description: Cấu hình riêng theo từng `type` (validate chặt bằng Zod).
+        nextStepKey:
+          type: string
+          nullable: true
+        onTrueStepKey:
+          type: string
+          nullable: true
+        onFalseStepKey:
+          type: string
+          nullable: true
+
+    WorkflowInput:
+      type: object
+      required: [name, steps]
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+          default: true
+        steps:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/WorkflowStepInput'
+
+    Workflow:
+      allOf:
+        - $ref: '#/components/schemas/WorkflowInput'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            version:
+              type: integer
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    ExecutionAccepted:
+      type: object
+      required: [executionId, status, statusUrl]
+      properties:
+        executionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING]
+        statusUrl:
+          type: string
+          example: /api/v1/executions/550e8400-e29b-41d4-a716-446655440000
+
+    ExecutionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workflowId:
+          type: string
+          format: uuid
+        workflowVersion:
+          type: integer
+        triggerType:
+          type: string
+          enum: [manual, schedule, retry]
+        status:
+          $ref: '#/components/schemas/ExecutionStatus'
+        attempts:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        errorMessage:
+          type: string
+          nullable: true
+        steps:
+          type: array
+          items:
+            type: object
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  reason:
+                    type: string
+            requestId:
+              type: string
+
+  responses:
+    ValidationError:
+      description: Dữ liệu đầu vào không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnauthorizedError:
+      description: Chưa đăng nhập hoặc token không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFoundError:
+      description: Không tìm thấy tài nguyên
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ConflictError:
+      description: Vi phạm quy tắc nghiệp vụ hoặc xung đột trạng thái
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

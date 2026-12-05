@@ -1,0 +1,89 @@
+# Personal Workflow & Job Automation Platform
+
+Nền tảng tự động hóa Workflow và Job cá nhân được xây dựng theo lộ trình học **System Design từ nền tảng đến Production** ([xem roadmap đầy đủ](./personal-workflow-job-automation-system-design-roadmap.md)).
+
+---
+
+## Tiến độ lộ trình
+
+| Phase | Nội dung | Trạng thái | Tài liệu chính |
+|---|---|---|---|
+| **Phase 1** | Software Architecture Fundamentals (C4, ADR, Modular Monolith) | ✅ Hoàn thành | [docs/architecture.md](./docs/architecture.md), [docs/adr/](./docs/adr/) |
+| **Phase 2** | Database Design & API Design (ERD, Schema, Indexing, OpenAPI) | ✅ Hoàn thành | [docs/database/](./docs/database/), [docs/api/](./docs/api/) |
+| **Phase 3** | Core Workflow Application (V1 — Auth, Workflow, Execution Engine) | ✅ Hoàn thành | `src/modules/`, `src/entrypoints/` |
+| **Phase 4** | Workflow Engine & Job Processing (Scheduler, Auto-Retry, BullMQ/Redis) | 🔜 Tiếp theo | — |
+| **Phase 5** | Reliability & Security (Idempotency nâng cao, Rate Limit, Encryption) | ⏳ Chưa làm | — |
+| **Phase 6** | Production & Observability (CI/CD, Prometheus, Grafana, Backup) | ⏳ Chưa làm | — |
+
+---
+
+## Kiến trúc tổng quan (V1)
+
+- **Kiểu kiến trúc:** Modular Monolith ([ADR-001](./docs/adr/001-modular-monolith.md)), chia thành các bounded module (`auth`, `workflow`, `execution`, `schedule`, `notification`) và `shared` (chỉ chứa hạ tầng kỹ thuật).
+- **Cơ sở dữ liệu & V1 Queue:** PostgreSQL duy nhất ([ADR-002](./docs/adr/002-database-choice.md)) — lưu dữ liệu nghiệp vụ (Hybrid SQL + `JSONB` + Zod validation) và kiêm luôn job queue bằng `SELECT ... FOR UPDATE SKIP LOCKED`.
+- **Clean Architecture có chọn lọc:** Áp dụng Layered cho các module CRUD (`auth`, `workflow`), và Clean Architecture cho trái tim `execution/` (`domain/` thuần TypeScript, không phụ thuộc Prisma/Fastify).
+- **Kỷ luật ranh giới tự động:** Enforce bằng ESLint (`eslint.config.mjs`) để chặn import nội bộ chéo module.
+
+### Tài liệu thiết kế & Ghi chú học tập
+- **Sơ đồ C4:** [System Context](./docs/system-context.md) · [Container](./docs/container-diagram.md) · [Component](./docs/component-diagram.md)
+- **Database:** [ERD](./docs/database/erd.md) · [Schema](./docs/database/schema.md) · [Indexing](./docs/database/indexing-strategy.md) · [Migration](./docs/database/migration-strategy.md)
+- **API:** [OpenAPI](./docs/api/openapi.yaml) · [Examples](./docs/api/examples.md) · [Error Convention](./docs/api/error-convention.md) · [Versioning](./docs/api/versioning.md)
+- **Ghi chú học tập:** `notes/phase-1/` · `notes/phase-2/`
+
+---
+
+## Cài đặt & Chạy Local
+
+### Yêu cầu
+- Node.js >= 22
+- Docker & Docker Compose
+
+### Các bước chạy nhanh
+
+```bash
+# 1. Tạo file biến môi trường
+cp .env.example .env
+
+# 2. Cài dependencies
+npm install
+
+# 3. Khởi động PostgreSQL (Docker)
+docker compose up -d
+
+# 4. Chạy migration & sinh Prisma Client
+npx prisma migrate deploy
+npm run db:generate
+
+# 5. Chạy API Server (Terminal 1) và Worker (Terminal 2)
+npm run dev:api
+npm run dev:worker
+```
+
+---
+
+## Lệnh kiểm tra chất lượng
+
+```bash
+npm run build   # TypeScript strict typecheck (tsc --noEmit)
+npm run lint    # ESLint (gồm rule ADR-001 & Clean Architecture)
+npm test        # Vitest (Unit tests + Integration test với PostgreSQL)
+```
+
+---
+
+## Cấu trúc thư mục
+
+```text
+├── docs/                 # Tài liệu kiến trúc (C4, ADR, Database, API)
+├── notes/                # Ghi chú lý thuyết theo từng Phase
+├── prisma/               # Prisma schema & SQL migrations
+├── src/
+│   ├── entrypoints/      # api.ts, worker.ts (các process độc lập)
+│   ├── modules/
+│   │   ├── auth/         # Layered: đăng ký, đăng nhập, JWT middleware
+│   │   ├── workflow/     # Layered: CRUD workflow, Zod validation 3 loại node
+│   │   └── execution/    # Clean Architecture: domain, application, infrastructure, http
+│   └── shared/           # Hạ tầng dùng chung: db, config, errors, events
+├── AGENTS.md             # Hướng dẫn bối cảnh & nguyên tắc cho AI Coding Agent
+└── docker-compose.yml    # PostgreSQL 16 cho môi trường local
+```

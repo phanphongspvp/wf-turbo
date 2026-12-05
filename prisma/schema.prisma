@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique @db.VarChar(255)
+  passwordHash String     @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz()
+  workflows    Workflow[]
+
+  @@map("users")
+}
+
+model Workflow {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  name        String         @db.VarChar(150)
+  description String?        @db.Text
+  version     Int            @default(1)
+  isActive    Boolean        @default(true) @map("is_active")
+  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz()
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user       User           @relation(fields: [userId], references: [id])
+  steps      WorkflowStep[]
+  schedules  Schedule[]
+  executions Execution[]
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_workflows_user_created")
+  @@map("workflows")
+}
+
+model WorkflowStep {
+  id             String   @id @default(uuid()) @db.Uuid
+  workflowId     String   @map("workflow_id") @db.Uuid
+  stepKey        String   @map("step_key") @db.VarChar(80)
+  type           String   @db.VarChar(32)
+  config         Json     @db.JsonB
+  nextStepKey    String?  @map("next_step_key") @db.VarChar(80)
+  onTrueStepKey  String?  @map("on_true_step_key") @db.VarChar(80)
+  onFalseStepKey String?  @map("on_false_step_key") @db.VarChar(80)
+  position       Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, stepKey], map: "uq_workflow_steps_key")
+  @@index([workflowId, position(sort: Asc)], map: "idx_workflow_steps_workflow_pos")
+  @@map("workflow_steps")
+}
+
+model Schedule {
+  id         String      @id @default(uuid()) @db.Uuid
+  workflowId String      @map("workflow_id") @db.Uuid
+  cronExpr   String      @map("cron_expr") @db.VarChar(100)
+  timezone   String      @default("UTC") @db.VarChar(64)
+  isActive   Boolean     @default(true) @map("is_active")
+  nextRunAt  DateTime    @map("next_run_at") @db.Timestamptz()
+  lastRunAt  DateTime?   @map("last_run_at") @db.Timestamptz()
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz()
+
+  workflow   Workflow    @relation(fields: [workflowId], references: [id])
+  executions Execution[]
+
+  @@index([workflowId], map: "idx_schedules_workflow")
+  @@map("schedules")
+}
+
+model Execution {
+  id               String    @id @default(uuid()) @db.Uuid
+  workflowId       String    @map("workflow_id") @db.Uuid
+  scheduleId       String?   @map("schedule_id") @db.Uuid
+  scheduledAt      DateTime? @map("scheduled_at") @db.Timestamptz()
+  idempotencyKey   String?   @map("idempotency_key") @db.VarChar(100)
+  triggerType      String    @map("trigger_type") @db.VarChar(20)
+  status           String    @db.VarChar(20)
+  workflowSnapshot Json      @map("workflow_snapshot") @db.JsonB
+  workflowVersion  Int       @map("workflow_version")
+  attempts         Int       @default(0)
+  maxAttempts      Int       @default(3) @map("max_attempts")
+  nextRetryAt      DateTime? @map("next_retry_at") @db.Timestamptz()
+  lockedAt         DateTime? @map("locked_at") @db.Timestamptz()
+  startedAt        DateTime? @map("started_at") @db.Timestamptz()
+  finishedAt       DateTime? @map("finished_at") @db.Timestamptz()
+  errorMessage     String?   @map("error_message") @db.Text
+  lockVersion      Int       @default(0) @map("lock_version")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  workflow Workflow        @relation(fields: [workflowId], references: [id])
+  schedule Schedule?       @relation(fields: [scheduleId], references: [id])
+  steps    ExecutionStep[]
+  logs     ExecutionLog[]
+
+  @@unique([workflowId, idempotencyKey], map: "uq_executions_idempotency")
+  @@index([workflowId, createdAt(sort: Desc), id(sort: Desc)], map: "idx_executions_workflow_created")
+  @@map("executions")
+}
+
+model ExecutionStep {
+  id           String    @id @default(uuid()) @db.Uuid
+  executionId  String    @map("execution_id") @db.Uuid
+  stepKey      String    @map("step_key") @db.VarChar(80)
+  stepType     String    @map("step_type") @db.VarChar(32)
+  status       String    @db.VarChar(20)
+  input        Json?     @db.JsonB
+  output       Json?     @db.JsonB
+  errorMessage String?   @map("error_message") @db.Text
+  startedAt    DateTime? @map("started_at") @db.Timestamptz()
+  finishedAt   DateTime? @map("finished_at") @db.Timestamptz()
+
+  execution Execution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  logs      ExecutionLog[]
+
+  @@index([executionId, startedAt(sort: Asc)], map: "idx_execution_steps_exec")
+  @@map("execution_steps")
+}
+
+model ExecutionLog {
+  id              BigInt   @id @default(autoincrement())
+  executionId     String   @map("execution_id") @db.Uuid
+  executionStepId String?  @map("execution_step_id") @db.Uuid
+  level           String   @db.VarChar(10)
+  message         String   @db.Text
+  metadata        Json?    @db.JsonB
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  execution     Execution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  executionStep ExecutionStep? @relation(fields: [executionStepId], references: [id], onDelete: SetNull)
+
+  @@index([executionId, id(sort: Asc)], map: "idx_execution_logs_exec_id")
+  @@map("execution_logs")
+}

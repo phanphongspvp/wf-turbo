@@ -1,0 +1,43 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { requireAuth } from '../auth/index.js';
+import { workflowInputSchema } from './workflow.schema.js';
+import { workflowService } from './workflow.service.js';
+
+const idParamSchema = z.object({ id: z.string().uuid('Workflow ID không hợp lệ') });
+
+export async function workflowRoutes(app: FastifyInstance): Promise<void> {
+  app.addHook('preHandler', requireAuth);
+
+  app.post('/workflows', async (request, reply) => {
+    const input = workflowInputSchema.parse(request.body);
+    const workflow = await workflowService.create(request.authUser!.sub, input);
+    return reply.status(201).send(workflow);
+  });
+
+  app.get('/workflows', async (request, reply) => {
+    const query = request.query as { limit?: string };
+    const limit = query.limit ? Number(query.limit) : 20;
+    const workflows = await workflowService.listByUser(request.authUser!.sub, limit);
+    return reply.status(200).send({ data: workflows });
+  });
+
+  app.get('/workflows/:id', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    const workflow = await workflowService.getForEdit(request.authUser!.sub, id);
+    return reply.status(200).send(workflow);
+  });
+
+  app.put('/workflows/:id', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    const input = workflowInputSchema.parse(request.body);
+    const workflow = await workflowService.update(request.authUser!.sub, id, input);
+    return reply.status(200).send(workflow);
+  });
+
+  app.delete('/workflows/:id', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    await workflowService.softDelete(request.authUser!.sub, id);
+    return reply.status(204).send();
+  });
+}
