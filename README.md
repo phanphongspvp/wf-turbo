@@ -1,6 +1,6 @@
 # Personal Workflow & Job Automation Platform
 
-Nền tảng tự động hóa Workflow và Job cá nhân được xây dựng theo lộ trình học **System Design từ nền tảng đến Production** ([xem roadmap đầy đủ](./personal-workflow-job-automation-system-design-roadmap.md)).
+Nền tảng tự động hóa Workflow và Job cá nhân được xây dựng theo lộ trình học **System Design từ nền tảng đến Production** ([xem roadmap đầy đủ](./docs/roadmap/personal-workflow-job-automation-system-design-roadmap.md) · [bản HTML tương tác](./docs/roadmap/system-design.html)).
 
 ---
 
@@ -74,7 +74,7 @@ npm test        # Vitest (Unit tests + Integration test với PostgreSQL)
 ## Cấu trúc thư mục
 
 ```text
-├── docs/                 # Tài liệu kiến trúc (C4, ADR, Database, API)
+├── docs/                 # Tài liệu kiến trúc (C4, ADR, Database, API, Roadmap)
 ├── notes/                # Ghi chú lý thuyết theo từng Phase
 ├── prisma/               # Prisma schema & SQL migrations
 ├── src/

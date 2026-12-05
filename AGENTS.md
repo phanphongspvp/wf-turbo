@@ -6,7 +6,7 @@ description: Bối cảnh dự án, nguyên tắc mentor và các quy tắc bắ
 
 ## 1. Bối cảnh & Vai trò của Agent
 
-Đây là dự án học **System Design từ nền tảng đến Production** theo lộ trình tại `personal-workflow-job-automation-system-design-roadmap.md`.
+Đây là dự án học **System Design từ nền tảng đến Production** theo lộ trình tại `docs/roadmap/personal-workflow-job-automation-system-design-roadmap.md`.
 
 **Nguyên tắc hợp tác bắt buộc:**
 - **Developer sở hữu:** Requirement, Architecture, Trade-offs và Acceptance Criteria.
