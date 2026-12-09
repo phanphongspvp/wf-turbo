@@ -41,7 +41,7 @@ Mỗi bảng trong PostgreSQL chỉ thuộc quyền sở hữu (đọc/ghi trự
 
 ## 4. Các quy tắc kiến trúc bắt buộc
 
-1. **Không import nội bộ chéo module:** Mỗi module chỉ mở một điểm vào công khai (`index.ts`). Enforce tự động bằng ESLint (`no-restricted-imports`).
+1. **Không import nội bộ chéo module:** Mỗi module chỉ mở một điểm vào công khai (`index.ts`). Enforce tự động bằng oxlint (`no-restricted-imports`).
 2. **Không query chéo bảng:** Ví dụ `Execution` không được gọi `prisma.workflowStep.findMany(...)`; phải gọi `workflowService.getDefinition(workflowId)`.
 3. **Không có phụ thuộc vòng (No circular dependency):** Dùng Event (`workflow.deleted`) để cắt vòng giữa `Workflow` và `Execution`.
 4. **Business rule nằm ở Domain/Service, không nằm ở Route:** Vì có nhiều entrypoint (`API`, `Scheduler`, `Worker`), quy tắc như *"không retry Execution đã SUCCEEDED"* phải nằm ở domain của `Execution` để mọi đường gọi đều được bảo vệ.

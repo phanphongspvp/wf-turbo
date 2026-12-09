@@ -1,0 +1,168 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "import",
+    "unicorn"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "import/no-cycle": "error",
+    "eslint/complexity": [
+      "warn",
+      {
+        "max": 10
+      }
+    ],
+    "eslint/max-lines": [
+      "warn",
+      {
+        "max": 300,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "eslint/max-lines-per-function": [
+      "warn",
+      {
+        "max": 60,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "eslint/max-depth": [
+      "warn",
+      {
+        "max": 3
+      }
+    ],
+    "eslint/max-params": [
+      "warn",
+      {
+        "max": 4
+      }
+    ],
+    "eslint/max-nested-callbacks": [
+      "warn",
+      {
+        "max": 3
+      }
+    ],
+    "eslint/no-warning-comments": [
+      "warn",
+      {
+        "terms": [
+          "todo",
+          "fixme",
+          "hack",
+          "xxx"
+        ]
+      }
+    ],
+    "eslint/no-console": "warn",
+    "typescript/no-non-null-assertion": "warn"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/modules/**/*.ts"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../auth/*",
+                  "!../auth/index.js",
+                  "../../auth/*",
+                  "!../../auth/index.js",
+                  "../workflow/*",
+                  "!../workflow/index.js",
+                  "../../workflow/*",
+                  "!../../workflow/index.js",
+                  "../execution/*",
+                  "!../execution/index.js",
+                  "../../execution/*",
+                  "!../../execution/index.js",
+                  "../schedule/*",
+                  "!../schedule/index.js",
+                  "../../schedule/*",
+                  "!../../schedule/index.js",
+                  "../notification/*",
+                  "!../notification/index.js",
+                  "../../notification/*",
+                  "!../../notification/index.js"
+                ],
+                "message": "ADR-001 violation: Không được import nội bộ chéo module. Chỉ import qua public interface (index.ts)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/modules/execution/domain/**/*.ts"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@prisma/client",
+                "message": "Clean Architecture violation: Domain không được phụ thuộc Prisma."
+              },
+              {
+                "name": "fastify",
+                "message": "Clean Architecture violation: Domain không được phụ thuộc Fastify."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "../auth/*",
+                  "!../auth/index.js",
+                  "../../auth/*",
+                  "!../../auth/index.js",
+                  "../workflow/*",
+                  "!../workflow/index.js",
+                  "../../workflow/*",
+                  "!../../workflow/index.js",
+                  "../execution/*",
+                  "!../execution/index.js",
+                  "../../execution/*",
+                  "!../../execution/index.js",
+                  "../schedule/*",
+                  "!../schedule/index.js",
+                  "../../schedule/*",
+                  "!../../schedule/index.js",
+                  "../notification/*",
+                  "!../notification/index.js",
+                  "../../notification/*",
+                  "!../../notification/index.js"
+                ],
+                "message": "ADR-001 violation: Không được import nội bộ chéo module. Chỉ import qua public interface (index.ts)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "**/*.test.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off",
+        "eslint/max-nested-callbacks": "off",
+        "typescript/no-non-null-assertion": "off"
+      }
+    }
+  ]
+}

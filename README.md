@@ -22,7 +22,7 @@ Nền tảng tự động hóa Workflow và Job cá nhân được xây dựng t
 - **Kiểu kiến trúc:** Modular Monolith ([ADR-001](./docs/adr/001-modular-monolith.md)), chia thành các bounded module (`auth`, `workflow`, `execution`, `schedule`, `notification`) và `shared` (chỉ chứa hạ tầng kỹ thuật).
 - **Cơ sở dữ liệu & V1 Queue:** PostgreSQL duy nhất ([ADR-002](./docs/adr/002-database-choice.md)) — lưu dữ liệu nghiệp vụ (Hybrid SQL + `JSONB` + Zod validation) và kiêm luôn job queue bằng `SELECT ... FOR UPDATE SKIP LOCKED`.
 - **Clean Architecture có chọn lọc:** Áp dụng Layered cho các module CRUD (`auth`, `workflow`), và Clean Architecture cho trái tim `execution/` (`domain/` thuần TypeScript, không phụ thuộc Prisma/Fastify).
-- **Kỷ luật ranh giới tự động:** Enforce bằng ESLint (`eslint.config.mjs`) để chặn import nội bộ chéo module.
+- **Kỷ luật ranh giới tự động:** Enforce bằng oxlint (`.oxlintrc.json`) để chặn import nội bộ chéo module.
 
 ### Tài liệu thiết kế & Ghi chú học tập
 - **Sơ đồ C4:** [System Context](./docs/system-context.md) · [Container](./docs/container-diagram.md) · [Component](./docs/component-diagram.md)
@@ -65,9 +65,19 @@ npm run dev:worker
 
 ```bash
 npm run build   # TypeScript strict typecheck (tsc --noEmit)
-npm run lint    # ESLint (gồm rule ADR-001 & Clean Architecture)
+npm run lint    # oxlint (gồm rule ADR-001 & Clean Architecture + rule nợ kỹ thuật)
 npm test        # Vitest (Unit tests + Integration test với PostgreSQL)
+npm run debt:check  # Ngân sách nợ kỹ thuật: 0 error, số warning không vượt .oxlint-baseline
 ```
+
+### Git hooks (husky, tự cài khi `npm install`)
+
+| Hook | Kiểm tra | Bỏ qua khi |
+|---|---|---|
+| `pre-commit` | `debt:check` (< 1s). Nợ giảm → tự hạ và stage `.oxlint-baseline` | Commit không đụng file code |
+| `pre-push` | `debt:check` + `tsc` + toàn bộ test, chạy song song. **Bắt buộc PostgreSQL đang chạy** | Push không đụng code (`src/`, `prisma/`, `scripts/`, config) |
+
+Nợ kỹ thuật chỉ được giảm: thêm warning mới (complexity, hàm dài, `console`, `!`...) sẽ bị chặn. Script nằm ở `scripts/debt-check.sh` và `scripts/hooks/`.
 
 ---
 
