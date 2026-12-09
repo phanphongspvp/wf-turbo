@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../shared/db/prisma.js';
 import { ConflictError, UnauthorizedError } from '../../shared/errors/app-error.js';
@@ -17,15 +18,21 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(input.password, 10);
-    const user = await prisma.user.create({
-      data: {
-        email: input.email,
-        passwordHash,
-      },
-      select: { id: true, email: true, createdAt: true },
-    });
-
-    return user;
+    try {
+      return await prisma.user.create({
+        data: {
+          email: input.email,
+          passwordHash,
+        },
+        select: { id: true, email: true, createdAt: true },
+      });
+    } catch (err) {
+      // Race: request song song cùng email đã insert trước khi request này kịp insert
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictError('EMAIL_ALREADY_EXISTS', 'Email đã được sử dụng.');
+      }
+      throw err;
+    }
   }
 
   async verifyCredentials(input: AuthCredentialsInput): Promise<AuthUserDTO> {

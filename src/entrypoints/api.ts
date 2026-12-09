@@ -44,12 +44,34 @@ export function buildApp() {
       });
     }
 
+    // Lỗi 4xx do Fastify sinh ra (JSON hỏng, sai Content-Type, body quá lớn...): giữ status, đưa về khuôn chuẩn
+    const statusCode = (error as { statusCode?: number }).statusCode;
+    if (statusCode && statusCode >= 400 && statusCode < 500) {
+      return reply.status(statusCode).send({
+        error: {
+          code: statusCode === 400 ? 'VALIDATION_ERROR' : 'BAD_REQUEST',
+          message: statusCode === 400 ? 'Dữ liệu đầu vào không hợp lệ.' : 'Yêu cầu không hợp lệ.',
+          requestId,
+        },
+      });
+    }
+
     request.log.error({ err: error }, 'Unhandled error');
     return reply.status(500).send({
       error: {
         code: 'INTERNAL_SERVER_ERROR',
         message: 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.',
         requestId,
+      },
+    });
+  });
+
+  app.setNotFoundHandler((request, reply) => {
+    return reply.status(404).send({
+      error: {
+        code: 'RESOURCE_NOT_FOUND',
+        message: 'Không tìm thấy endpoint.',
+        requestId: request.id,
       },
     });
   });

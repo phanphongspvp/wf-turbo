@@ -5,13 +5,17 @@ import { requireAuth } from '../../auth/index.js';
 import { workflowService } from '../../workflow/index.js';
 import type { ExecutionUseCases } from '../application/execution.use-cases.js';
 import type { ExecutionRepository } from '../application/ports.js';
-import type { ExecutionStatus } from '../domain/execution-types.js';
 
 const idParamSchema = z.object({ id: z.string().uuid('ID không hợp lệ') });
 const idempotencyHeaderSchema = z.string().uuid('Idempotency-Key phải là UUID hợp lệ').optional();
-const statusQuerySchema = z
-  .enum(['PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED'])
-  .optional();
+const listQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int('limit phải là số nguyên').default(20),
+  status: z.enum(['PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED']).optional(),
+});
+const logsQuerySchema = z.object({
+  limit: z.coerce.number().int('limit phải là số nguyên').default(100),
+});
 
 export function createExecutionRoutes(
   useCases: ExecutionUseCases,
@@ -46,15 +50,9 @@ export function createExecutionRoutes(
       // Xác minh quyền sở hữu workflow
       await workflowService.getDefinition(id, request.authUser!.sub);
 
-      const query = request.query as { cursor?: string; limit?: string; status?: string };
-      const limit = query.limit ? Number(query.limit) : 20;
-      const status: ExecutionStatus | undefined = statusQuerySchema.parse(query.status);
+      const { cursor, limit, status } = listQuerySchema.parse(request.query);
 
-      const page = await repo.listByWorkflow(id, {
-        cursor: query.cursor,
-        limit,
-        status,
-      });
+      const page = await repo.listByWorkflow(id, { cursor, limit, status });
 
       return reply.status(200).send(page);
     });
@@ -80,8 +78,8 @@ export function createExecutionRoutes(
       }
       await workflowService.getDefinition(execution.workflowId, request.authUser!.sub);
 
-      const query = request.query as { limit?: string };
-      const logs = await repo.listLogs(id, query.limit ? Number(query.limit) : 100);
+      const { limit } = logsQuerySchema.parse(request.query);
+      const logs = await repo.listLogs(id, limit);
       return reply.status(200).send({ data: logs });
     });
 

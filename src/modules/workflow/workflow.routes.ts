@@ -5,6 +5,9 @@ import { workflowInputSchema } from './workflow.schema.js';
 import { workflowService } from './workflow.service.js';
 
 const idParamSchema = z.object({ id: z.string().uuid('Workflow ID không hợp lệ') });
+const listQuerySchema = z.object({
+  limit: z.coerce.number().int('limit phải là số nguyên').default(20),
+});
 
 export async function workflowRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', requireAuth);
@@ -16,8 +19,7 @@ export async function workflowRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.get('/workflows', async (request, reply) => {
-    const query = request.query as { limit?: string };
-    const limit = query.limit ? Number(query.limit) : 20;
+    const { limit } = listQuerySchema.parse(request.query);
     const workflows = await workflowService.listByUser(request.authUser!.sub, limit);
     return reply.status(200).send({ data: workflows });
   });

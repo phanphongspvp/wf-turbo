@@ -74,6 +74,16 @@ export class ExecutionUseCases {
     // Kiểm tra quyền sở hữu workflow
     await this.workflowProvider.getDefinition(original.workflowId, params.userId);
 
+    if (params.idempotencyKey) {
+      const existing = await this.repo.findByIdempotencyKey(
+        original.workflowId,
+        params.idempotencyKey,
+      );
+      if (existing) {
+        return existing;
+      }
+    }
+
     if (!canRetryExecution(original.status)) {
       throw new ConflictError(
         'EXECUTION_NOT_RETRYABLE',

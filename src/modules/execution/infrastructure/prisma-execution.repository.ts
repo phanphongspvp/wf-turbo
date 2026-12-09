@@ -1,5 +1,6 @@
-import type { Execution, Prisma } from '@prisma/client';
+import { Prisma, type Execution } from '@prisma/client';
 import { prisma } from '../../../shared/db/prisma.js';
+import { ValidationError } from '../../../shared/errors/app-error.js';
 import type {
   CreateExecutionParams,
   ExecutionListPage,
@@ -83,17 +84,30 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   }
 
   async createPending(params: CreateExecutionParams): Promise<ExecutionRecord> {
-    const row = await prisma.execution.create({
-      data: {
-        workflowId: params.workflowId,
-        workflowVersion: params.workflowVersion,
-        workflowSnapshot: params.workflowSnapshot as unknown as Prisma.InputJsonValue,
-        triggerType: params.triggerType,
-        idempotencyKey: params.idempotencyKey ?? null,
-        status: 'PENDING',
-      },
-    });
-    return toExecutionRecord(row);
+    try {
+      const row = await prisma.execution.create({
+        data: {
+          workflowId: params.workflowId,
+          workflowVersion: params.workflowVersion,
+          workflowSnapshot: params.workflowSnapshot as unknown as Prisma.InputJsonValue,
+          triggerType: params.triggerType,
+          idempotencyKey: params.idempotencyKey ?? null,
+          status: 'PENDING',
+        },
+      });
+      return toExecutionRecord(row);
+    } catch (err) {
+      // Race: request song song cùng Idempotency-Key đã insert trước → trả lại execution đó
+      if (
+        params.idempotencyKey &&
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        const existing = await this.findByIdempotencyKey(params.workflowId, params.idempotencyKey);
+        if (existing) return existing;
+      }
+      throw err;
+    }
   }
 
   async listByWorkflow(
@@ -102,6 +116,11 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   ): Promise<ExecutionListPage> {
     const limit = Math.min(Math.max(options.limit, 1), 100);
     const decoded = options.cursor ? decodeCursor(options.cursor) : null;
+    if (options.cursor && !decoded) {
+      throw new ValidationError('Cursor không hợp lệ.', [
+        { field: 'cursor', reason: 'Cursor không đúng định dạng' },
+      ]);
+    }
 
     const where: Prisma.ExecutionWhereInput = {
       workflowId,
