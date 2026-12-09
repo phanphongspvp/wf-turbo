@@ -1,6 +1,7 @@
 import { eventBus } from '../../shared/events/event-bus.js';
 import { workflowService } from '../workflow/index.js';
 import { ExecutionUseCases } from './application/execution.use-cases.js';
+import { WorkflowRunner } from './domain/workflow-runner.js';
 import { createExecutionRoutes } from './http/execution.routes.js';
 import { FetchHttpClient, SystemClock } from './infrastructure/fetch-http-client.js';
 import { PostgresJobQueue } from './infrastructure/postgres-job-queue.js';
@@ -8,15 +9,13 @@ import { PrismaExecutionRepository } from './infrastructure/prisma-execution.rep
 
 const executionRepo = new PrismaExecutionRepository();
 const jobQueue = new PostgresJobQueue();
-const httpClient = new FetchHttpClient();
-const clock = new SystemClock();
+const runner = new WorkflowRunner(new FetchHttpClient(), new SystemClock());
 
 export const executionUseCases = new ExecutionUseCases(
   executionRepo,
   jobQueue,
   workflowService,
-  httpClient,
-  clock,
+  runner,
 );
 
 export const executionRoutes = createExecutionRoutes(executionUseCases, executionRepo);

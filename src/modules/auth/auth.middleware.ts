@@ -20,3 +20,11 @@ export async function requireAuth(request: FastifyRequest): Promise<void> {
     throw new UnauthorizedError('Token không hợp lệ hoặc đã hết hạn.');
   }
 }
+
+// Dùng trong handler đã qua requireAuth: thay cho `request.authUser!`, thiếu user thì trả 401 thay vì crash
+export function getAuthUser(request: FastifyRequest): JwtPayload {
+  if (!request.authUser) {
+    throw new UnauthorizedError();
+  }
+  return request.authUser;
+}

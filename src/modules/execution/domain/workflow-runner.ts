@@ -31,28 +31,32 @@ export interface StepExecutionHook {
 
 const MAX_STEPS_PER_RUN = 100;
 
+export interface RunResult {
+  succeeded: boolean;
+  errorMessage?: string;
+  outputs: Record<string, unknown>;
+}
+
+interface StepOutcome {
+  output: unknown;
+  nextKey: string | null;
+  logMessage: string;
+}
+
 export class WorkflowRunner {
   constructor(
     private readonly httpClient: RunnerHttpClient,
     private readonly clock: RunnerClock,
   ) {}
 
-  async run(
-    snapshot: WorkflowSnapshot,
-    hook: StepExecutionHook,
-  ): Promise<{ succeeded: boolean; errorMessage?: string; outputs: Record<string, unknown> }> {
-    if (snapshot.steps.length === 0) {
-      return { succeeded: true, outputs: {} };
-    }
-
+  // Vòng điều phối: gọi hook theo thứ tự start → log → success/failure → log, rồi điều hướng sang bước kế tiếp
+  async run(snapshot: WorkflowSnapshot, hook: StepExecutionHook): Promise<RunResult> {
     const stepMap = new Map<string, SnapshotStep>(snapshot.steps.map((s) => [s.stepKey, s]));
     const outputs: Record<string, unknown> = {};
     let currentStep: SnapshotStep | undefined = snapshot.steps[0];
-    let executedCount = 0;
 
-    while (currentStep) {
-      const step = currentStep;
-      executedCount += 1;
+    for (let executedCount = 1; currentStep; executedCount++) {
+      const step: SnapshotStep = currentStep;
       if (executedCount > MAX_STEPS_PER_RUN) {
         const msg = `Vượt quá giới hạn ${MAX_STEPS_PER_RUN} bước trong một lần chạy (nghi ngờ vòng lặp vô hạn).`;
         await hook.onLog('ERROR', msg);
@@ -63,42 +67,15 @@ export class WorkflowRunner {
       await hook.onLog('INFO', `Bắt đầu bước "${step.stepKey}" (${step.type})`, stepRecordId);
 
       try {
-        let nextKey: string | null = null;
+        const outcome = await this.executeStep(step, outputs);
+        outputs[step.stepKey] = outcome.output;
+        await hook.onStepSuccess(stepRecordId, step, outcome.output);
+        await hook.onLog('INFO', outcome.logMessage, stepRecordId);
 
-        if (step.type === 'http') {
-          const res = await this.httpClient.request({
-            method: step.config.method,
-            url: step.config.url,
-            headers: step.config.headers,
-            body: step.config.body,
-            timeoutMs: step.config.timeoutMs ?? 5_000,
-          });
-          outputs[step.stepKey] = res;
-          await hook.onStepSuccess(stepRecordId, step, res);
-          await hook.onLog('INFO', `HTTP ${res.status} từ ${step.config.url}`, stepRecordId);
-          nextKey = step.nextStepKey;
-        } else if (step.type === 'condition') {
-          const matched = evaluateCondition(step.config, { steps: outputs });
-          const out = { matched, branch: matched ? 'true' : 'false' };
-          outputs[step.stepKey] = out;
-          await hook.onStepSuccess(stepRecordId, step, out);
-          await hook.onLog('INFO', `Condition "${step.config.field}" → ${matched}`, stepRecordId);
-          nextKey = matched ? step.onTrueStepKey : step.onFalseStepKey;
-        } else if (step.type === 'delay') {
-          await this.clock.sleep(step.config.durationMs);
-          const out = { delayedMs: step.config.durationMs };
-          outputs[step.stepKey] = out;
-          await hook.onStepSuccess(stepRecordId, step, out);
-          await hook.onLog('INFO', `Đã chờ ${step.config.durationMs}ms`, stepRecordId);
-          nextKey = step.nextStepKey;
-        }
-
-        if (!nextKey) {
-          break;
-        }
-        currentStep = stepMap.get(nextKey);
+        if (!outcome.nextKey) break;
+        currentStep = stepMap.get(outcome.nextKey);
         if (!currentStep) {
-          const msg = `Không tìm thấy bước tiếp theo "${nextKey}" trong snapshot.`;
+          const msg = `Không tìm thấy bước tiếp theo "${outcome.nextKey}" trong snapshot.`;
           await hook.onLog('ERROR', msg, stepRecordId);
           return { succeeded: false, errorMessage: msg, outputs };
         }
@@ -111,5 +88,39 @@ export class WorkflowRunner {
     }
 
     return { succeeded: true, outputs };
+  }
+
+  // Thực thi nghiệp vụ của đúng một bước, không đụng tới hook
+  private async executeStep(
+    step: SnapshotStep,
+    outputs: Record<string, unknown>,
+  ): Promise<StepOutcome> {
+    switch (step.type) {
+      case 'http': {
+        const res = await this.httpClient.request({
+          method: step.config.method,
+          url: step.config.url,
+          headers: step.config.headers,
+          body: step.config.body,
+          timeoutMs: step.config.timeoutMs ?? 5_000,
+        });
+        return { output: res, nextKey: step.nextStepKey, logMessage: `HTTP ${res.status} từ ${step.config.url}` };
+      }
+      case 'condition': {
+        const matched = evaluateCondition(step.config, { steps: outputs });
+        return {
+          output: { matched, branch: matched ? 'true' : 'false' },
+          nextKey: matched ? step.onTrueStepKey : step.onFalseStepKey,
+          logMessage: `Condition "${step.config.field}" → ${matched}`,
+        };
+      }
+      case 'delay':
+        await this.clock.sleep(step.config.durationMs);
+        return {
+          output: { delayedMs: step.config.durationMs },
+          nextKey: step.nextStepKey,
+          logMessage: `Đã chờ ${step.config.durationMs}ms`,
+        };
+    }
   }
 }

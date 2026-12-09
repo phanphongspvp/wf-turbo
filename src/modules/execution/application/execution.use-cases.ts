@@ -2,27 +2,17 @@ import { AppError, ConflictError, NotFoundError } from '../../../shared/errors/a
 import { eventBus } from '../../../shared/events/event-bus.js';
 import { canRetryExecution } from '../domain/execution-state.js';
 import type { ExecutionRecord, TriggerType, WorkflowSnapshot } from '../domain/execution-types.js';
-import { WorkflowRunner } from '../domain/workflow-runner.js';
-import type {
-  ExecutionRepository,
-  JobQueue,
-  RunnerClock,
-  RunnerHttpClient,
-  WorkflowDefinitionProvider,
-} from './ports.js';
+import type { WorkflowRunner } from '../domain/workflow-runner.js';
+import type { ExecutionRepository, JobQueue, WorkflowDefinitionProvider } from './ports.js';
 
 export class ExecutionUseCases {
-  private readonly runner: WorkflowRunner;
-
+  // Nhận WorkflowRunner đã lắp sẵn port (HTTP client, Clock) từ composition root (index.ts)
   constructor(
     private readonly repo: ExecutionRepository,
     private readonly queue: JobQueue,
     private readonly workflowProvider: WorkflowDefinitionProvider,
-    httpClient: RunnerHttpClient,
-    clock: RunnerClock,
-  ) {
-    this.runner = new WorkflowRunner(httpClient, clock);
-  }
+    private readonly runner: WorkflowRunner,
+  ) {}
 
   async startExecution(params: {
     workflowId: string;

@@ -162,6 +162,82 @@ describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần 
     expect(tracker.failed).toEqual(['call_api']);
   });
 
+  it('trả về failed khi nextStepKey trỏ tới bước không có trong snapshot', async () => {
+    const runner = new WorkflowRunner({ async request() { return { status: 200, body: null }; } }, { async sleep() {} });
+    const tracker = createMemoryHook();
+    const result = await runner.run(
+      {
+        workflowId: 'wf-1',
+        name: 'Broken',
+        version: 1,
+        steps: [{ stepKey: 'a', type: 'delay', config: { durationMs: 1 }, nextStepKey: 'ghost' }],
+      },
+      tracker.hook,
+    );
+
+    expect(result.succeeded).toBe(false);
+    expect(result.errorMessage).toBe('Không tìm thấy bước tiếp theo "ghost" trong snapshot.');
+    expect(tracker.succeeded).toEqual(['a']);
+    expect(tracker.logs.at(-1)).toBe(result.errorMessage);
+  });
+
+  it('dừng với failed khi vượt MAX_STEPS_PER_RUN (vòng lặp a → b → a)', async () => {
+    const runner = new WorkflowRunner({ async request() { return { status: 200, body: null }; } }, { async sleep() {} });
+    const tracker = createMemoryHook();
+    const result = await runner.run(
+      {
+        workflowId: 'wf-1',
+        name: 'Loop',
+        version: 1,
+        steps: [
+          { stepKey: 'a', type: 'delay', config: { durationMs: 1 }, nextStepKey: 'b' },
+          { stepKey: 'b', type: 'delay', config: { durationMs: 1 }, nextStepKey: 'a' },
+        ],
+      },
+      tracker.hook,
+    );
+
+    expect(result.succeeded).toBe(false);
+    expect(result.errorMessage).toContain('Vượt quá giới hạn 100 bước');
+    expect(tracker.started).toHaveLength(100);
+  });
+
+  it('ghi log theo đúng thứ tự cho từng loại bước', async () => {
+    const runner = new WorkflowRunner(
+      { async request() { return { status: 200, body: {} }; } },
+      { async sleep() {} },
+    );
+    const tracker = createMemoryHook();
+    await runner.run(
+      {
+        workflowId: 'wf-1',
+        name: 'Logs',
+        version: 1,
+        steps: [
+          { stepKey: 'h', type: 'http', config: { method: 'GET', url: 'https://x.test' }, nextStepKey: 'c' },
+          {
+            stepKey: 'c',
+            type: 'condition',
+            config: { field: 'steps.h.status', operator: 'eq', value: 200 },
+            onTrueStepKey: 'd',
+            onFalseStepKey: null,
+          },
+          { stepKey: 'd', type: 'delay', config: { durationMs: 5 }, nextStepKey: null },
+        ],
+      },
+      tracker.hook,
+    );
+
+    expect(tracker.logs).toEqual([
+      'Bắt đầu bước "h" (http)',
+      'HTTP 200 từ https://x.test',
+      'Bắt đầu bước "c" (condition)',
+      'Condition "steps.h.status" → true',
+      'Bắt đầu bước "d" (delay)',
+      'Đã chờ 5ms',
+    ]);
+  });
+
   it('chỉ cho phép retry Execution ở trạng thái FAILED', () => {
     expect(canRetryExecution('FAILED')).toBe(true);
     expect(canRetryExecution('SUCCEEDED')).toBe(false);

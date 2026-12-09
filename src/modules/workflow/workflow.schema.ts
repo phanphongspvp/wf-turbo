@@ -62,8 +62,7 @@ export const workflowInputSchema = z
   })
   .superRefine((data, ctx) => {
     const keys = new Set<string>();
-    for (let i = 0; i < data.steps.length; i++) {
-      const step = data.steps[i]!;
+    data.steps.forEach((step, i) => {
       if (keys.has(step.stepKey)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -72,36 +71,35 @@ export const workflowInputSchema = z
         });
       }
       keys.add(step.stepKey);
-    }
+    });
 
-    for (let i = 0; i < data.steps.length; i++) {
-      const step = data.steps[i]!;
-      const targets: Array<{ field: string; key: string | null }> =
-        step.type === 'condition'
-          ? [
-              { field: 'onTrueStepKey', key: step.onTrueStepKey },
-              { field: 'onFalseStepKey', key: step.onFalseStepKey },
-            ]
-          : [{ field: 'nextStepKey', key: step.nextStepKey }];
-
-      for (const target of targets) {
-        if (target.key !== null) {
-          if (target.key === step.stepKey) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['steps', i, target.field],
-              message: `Bước "${step.stepKey}" không thể tự trỏ vào chính nó`,
-            });
-          } else if (!keys.has(target.key)) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['steps', i, target.field],
-              message: `Bước đích "${target.key}" không tồn tại trong workflow`,
-            });
-          }
+    data.steps.forEach((step, i) => {
+      for (const target of getTargets(step)) {
+        const message = validateTarget(step.stepKey, target.key, keys);
+        if (message) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['steps', i, target.field], message });
         }
       }
-    }
+    });
   });
+
+type WorkflowStepInput = z.infer<typeof workflowStepInputSchema>;
+
+// Các cạnh đi ra của một bước: condition có 2 nhánh, các loại khác có 1 nextStepKey
+function getTargets(step: WorkflowStepInput): Array<{ field: string; key: string | null }> {
+  return step.type === 'condition'
+    ? [
+        { field: 'onTrueStepKey', key: step.onTrueStepKey },
+        { field: 'onFalseStepKey', key: step.onFalseStepKey },
+      ]
+    : [{ field: 'nextStepKey', key: step.nextStepKey }];
+}
+
+function validateTarget(stepKey: string, targetKey: string | null, keys: Set<string>): string | null {
+  if (targetKey === null) return null;
+  if (targetKey === stepKey) return `Bước "${stepKey}" không thể tự trỏ vào chính nó`;
+  if (!keys.has(targetKey)) return `Bước đích "${targetKey}" không tồn tại trong workflow`;
+  return null;
+}
 
 export type WorkflowInput = z.infer<typeof workflowInputSchema>;

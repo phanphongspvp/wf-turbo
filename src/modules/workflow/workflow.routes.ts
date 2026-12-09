@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { requireAuth } from '../auth/index.js';
+import { getAuthUser, requireAuth } from '../auth/index.js';
 import { workflowInputSchema } from './workflow.schema.js';
 import { workflowService } from './workflow.service.js';
 
@@ -14,32 +14,32 @@ export async function workflowRoutes(app: FastifyInstance): Promise<void> {
 
   app.post('/workflows', async (request, reply) => {
     const input = workflowInputSchema.parse(request.body);
-    const workflow = await workflowService.create(request.authUser!.sub, input);
+    const workflow = await workflowService.create(getAuthUser(request).sub, input);
     return reply.status(201).send(workflow);
   });
 
   app.get('/workflows', async (request, reply) => {
     const { limit } = listQuerySchema.parse(request.query);
-    const workflows = await workflowService.listByUser(request.authUser!.sub, limit);
+    const workflows = await workflowService.listByUser(getAuthUser(request).sub, limit);
     return reply.status(200).send({ data: workflows });
   });
 
   app.get('/workflows/:id', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
-    const workflow = await workflowService.getForEdit(request.authUser!.sub, id);
+    const workflow = await workflowService.getForEdit(getAuthUser(request).sub, id);
     return reply.status(200).send(workflow);
   });
 
   app.put('/workflows/:id', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
     const input = workflowInputSchema.parse(request.body);
-    const workflow = await workflowService.update(request.authUser!.sub, id, input);
+    const workflow = await workflowService.update(getAuthUser(request).sub, id, input);
     return reply.status(200).send(workflow);
   });
 
   app.delete('/workflows/:id', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
-    await workflowService.softDelete(request.authUser!.sub, id);
+    await workflowService.softDelete(getAuthUser(request).sub, id);
     return reply.status(204).send();
   });
 }

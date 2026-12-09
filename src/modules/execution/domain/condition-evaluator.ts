@@ -15,26 +15,28 @@ export function resolvePath(context: Record<string, unknown>, path: string): unk
   return current;
 }
 
-export function evaluateCondition(
-  config: SnapshotConditionStep['config'],
-  context: Record<string, unknown>,
-): boolean {
-  const actual = resolvePath(context, config.field);
-  const expected = config.value;
+type ConditionConfig = SnapshotConditionStep['config'];
+type Comparator = (actual: unknown, expected: ConditionConfig['value']) => boolean;
 
-  switch (config.operator) {
-    case 'eq':
-      return actual === expected;
-    case 'neq':
-      return actual !== expected;
-    case 'gt':
-      return typeof actual === 'number' && typeof expected === 'number' && actual > expected;
-    case 'lt':
-      return typeof actual === 'number' && typeof expected === 'number' && actual < expected;
-    case 'contains':
-      if (typeof actual === 'string' && typeof expected === 'string') {
-        return actual.includes(expected);
-      }
-      return false;
-  }
+const bothNumbers = (a: unknown, b: unknown): [number, number] | null =>
+  typeof a === 'number' && typeof b === 'number' ? [a, b] : null;
+
+// Record theo operator: TypeScript bắt buộc khai báo đủ mọi operator (thay cho switch)
+const COMPARATORS: Record<ConditionConfig['operator'], Comparator> = {
+  eq: (actual, expected) => actual === expected,
+  neq: (actual, expected) => actual !== expected,
+  gt: (actual, expected) => {
+    const nums = bothNumbers(actual, expected);
+    return nums !== null && nums[0] > nums[1];
+  },
+  lt: (actual, expected) => {
+    const nums = bothNumbers(actual, expected);
+    return nums !== null && nums[0] < nums[1];
+  },
+  contains: (actual, expected) =>
+    typeof actual === 'string' && typeof expected === 'string' && actual.includes(expected),
+};
+
+export function evaluateCondition(config: ConditionConfig, context: Record<string, unknown>): boolean {
+  return COMPARATORS[config.operator](resolvePath(context, config.field), config.value);
 }

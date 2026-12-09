@@ -44,6 +44,29 @@ describe('Workflow Zod Schema (Hybrid SQL + JSONB validation)', () => {
     expect(parsed.success).toBe(false);
   });
 
+  it('báo đúng path/message cho: trùng stepKey, tự trỏ, nhánh condition trỏ tới bước không tồn tại', () => {
+    const parsed = workflowInputSchema.safeParse({
+      name: 'Many Errors',
+      steps: [
+        { stepKey: 'a', type: 'delay', config: { durationMs: 100 }, nextStepKey: 'a' },
+        { stepKey: 'a', type: 'delay', config: { durationMs: 100 } },
+        {
+          stepKey: 'c',
+          type: 'condition',
+          config: { field: 'x', operator: 'eq', value: 1 },
+          onTrueStepKey: 'a',
+          onFalseStepKey: 'ghost',
+        },
+      ],
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([
+      ['steps.1.stepKey', 'stepKey "a" bị trùng lặp'],
+      ['steps.0.nextStepKey', 'Bước "a" không thể tự trỏ vào chính nó'],
+      ['steps.2.onFalseStepKey', 'Bước đích "ghost" không tồn tại trong workflow'],
+    ]);
+  });
+
   it('từ chối step trỏ tới nextStepKey không tồn tại', () => {
     const parsed = workflowInputSchema.safeParse({
       name: 'Broken Graph',
