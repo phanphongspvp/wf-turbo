@@ -30,6 +30,9 @@ describe('V1 Hardening — error format, query validation, idempotency race', ()
       headers: auth(),
       payload: {
         name: 'Hardening WF',
+        // Suite này tạo nhiều execution liên tiếp trên cùng workflow (không có worker),
+        // policy chạy chồng được test riêng ở concurrency-policy.integration.test.ts
+        concurrencyPolicy: 'ALLOW',
         steps: [{ stepKey: 'wait', type: 'delay', config: { durationMs: 100 } }],
       },
     });
@@ -108,6 +111,7 @@ describe('V1 Hardening — error format, query validation, idempotency race', ()
           workflowVersion: 1,
           workflowSnapshot: { workflowId, name: 'Hardening WF', version: 1, steps: [] },
           triggerType: 'manual',
+          concurrencyPolicy: 'ALLOW',
           status: 'FAILED',
           errorMessage: 'boom',
         },

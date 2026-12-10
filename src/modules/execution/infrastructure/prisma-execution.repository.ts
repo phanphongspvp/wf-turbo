@@ -1,12 +1,13 @@
 import { Prisma, type Execution } from '@prisma/client';
 import { prisma } from '../../../shared/db/prisma.js';
-import { ValidationError } from '../../../shared/errors/app-error.js';
+import { AppError, ValidationError } from '../../../shared/errors/app-error.js';
 import type {
   CreateExecutionParams,
   ExecutionListPage,
   ExecutionRepository,
 } from '../application/ports.js';
 import type {
+  ConcurrencyPolicy,
   ExecutionRecord,
   ExecutionStatus,
   SnapshotStep,
@@ -22,6 +23,7 @@ function toExecutionRecord(row: Execution): ExecutionRecord {
     triggerType: row.triggerType as TriggerType,
     status: row.status as ExecutionStatus,
     workflowSnapshot: row.workflowSnapshot as unknown as WorkflowSnapshot,
+    concurrencyPolicy: row.concurrencyPolicy as ConcurrencyPolicy,
     attempts: row.attempts,
     maxAttempts: row.maxAttempts,
     lockVersion: row.lockVersion,
@@ -29,6 +31,27 @@ function toExecutionRecord(row: Execution): ExecutionRecord {
     finishedAt: row.finishedAt,
     errorMessage: row.errorMessage,
     createdAt: row.createdAt,
+  };
+}
+
+const ACTIVE_STATUSES: ExecutionStatus[] = ['PENDING', 'RUNNING'];
+// Các policy nằm trong partial unique index uq_executions_active_per_workflow (ADR-003)
+const SINGLE_ACTIVE_POLICIES: ConcurrencyPolicy[] = ['FORBID', 'REPLACE'];
+
+// Hủy luôn tăng lock_version để Worker đang giữ job không ghi đè được kết quả (optimistic lock)
+function cancelledData(): Prisma.ExecutionUpdateManyMutationInput {
+  return { status: 'CANCELLED', finishedAt: new Date(), lockedAt: null, lockVersion: { increment: 1 } };
+}
+
+function toCreateData(params: CreateExecutionParams): Prisma.ExecutionUncheckedCreateInput {
+  return {
+    workflowId: params.workflowId,
+    workflowVersion: params.workflowVersion,
+    workflowSnapshot: params.workflowSnapshot as unknown as Prisma.InputJsonValue,
+    triggerType: params.triggerType,
+    concurrencyPolicy: params.concurrencyPolicy,
+    idempotencyKey: params.idempotencyKey ?? null,
+    status: 'PENDING',
   };
 }
 
@@ -85,29 +108,72 @@ export class PrismaExecutionRepository implements ExecutionRepository {
 
   async createPending(params: CreateExecutionParams): Promise<ExecutionRecord> {
     try {
-      const row = await prisma.execution.create({
-        data: {
-          workflowId: params.workflowId,
-          workflowVersion: params.workflowVersion,
-          workflowSnapshot: params.workflowSnapshot as unknown as Prisma.InputJsonValue,
-          triggerType: params.triggerType,
-          idempotencyKey: params.idempotencyKey ?? null,
-          status: 'PENDING',
-        },
+      const row = await prisma.execution.create({ data: toCreateData(params) });
+      return toExecutionRecord(row);
+    } catch (err) {
+      return this.resolveUniqueViolation(params, err);
+    }
+  }
+
+  async replaceActiveAndCreatePending(params: CreateExecutionParams): Promise<ExecutionRecord> {
+    try {
+      const row = await prisma.$transaction(async (tx) => {
+        await tx.execution.updateMany({
+          where: {
+            workflowId: params.workflowId,
+            status: { in: ACTIVE_STATUSES },
+            concurrencyPolicy: { in: SINGLE_ACTIVE_POLICIES },
+          },
+          data: cancelledData(),
+        });
+        return tx.execution.create({ data: toCreateData(params) });
       });
       return toExecutionRecord(row);
     } catch (err) {
-      // Race: request song song cùng Idempotency-Key đã insert trước → trả lại execution đó
-      if (
-        params.idempotencyKey &&
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002'
-      ) {
-        const existing = await this.findByIdempotencyKey(params.workflowId, params.idempotencyKey);
-        if (existing) return existing;
-      }
+      return this.resolveUniqueViolation(params, err);
+    }
+  }
+
+  /**
+   * P2002 có thể đến từ 2 index: trùng Idempotency-Key (request song song cùng key → trả lại
+   * execution đó) hoặc đã có execution hoạt động (FORBID/REPLACE → 409).
+   */
+  private async resolveUniqueViolation(
+    params: CreateExecutionParams,
+    err: unknown,
+  ): Promise<ExecutionRecord> {
+    if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') {
       throw err;
     }
+    if (params.idempotencyKey) {
+      const existing = await this.findByIdempotencyKey(params.workflowId, params.idempotencyKey);
+      if (existing) return existing;
+    }
+    const active = await prisma.execution.findFirst({
+      where: {
+        workflowId: params.workflowId,
+        status: { in: ACTIVE_STATUSES },
+        concurrencyPolicy: { in: SINGLE_ACTIVE_POLICIES },
+      },
+      select: { id: true },
+    });
+    if (active) {
+      throw new AppError(
+        409,
+        'CONCURRENT_LIMIT_EXCEEDED',
+        'Workflow đang có Execution chưa hoàn tất. Hãy chờ hoặc hủy Execution đó trước.',
+        [{ field: 'activeExecutionId', reason: active.id }],
+      );
+    }
+    throw err;
+  }
+
+  async cancel(executionId: string): Promise<ExecutionRecord | null> {
+    const res = await prisma.execution.updateMany({
+      where: { id: executionId, status: { in: ACTIVE_STATUSES } },
+      data: cancelledData(),
+    });
+    return res.count === 1 ? this.findById(executionId) : null;
   }
 
   async listByWorkflow(
@@ -196,12 +262,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
         workflowId,
         status: { in: ['PENDING', 'RUNNING'] },
       },
-      data: {
-        status: 'CANCELLED',
-        finishedAt: new Date(),
-        lockedAt: null,
-        lockVersion: { increment: 1 },
-      },
+      data: cancelledData(),
     });
     return res.count;
   }

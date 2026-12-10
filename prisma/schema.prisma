@@ -19,15 +19,17 @@ model User {
 }
 
 model Workflow {
-  id          String         @id @default(uuid()) @db.Uuid
-  userId      String         @map("user_id") @db.Uuid
-  name        String         @db.VarChar(150)
-  description String?        @db.Text
-  version     Int            @default(1)
-  isActive    Boolean        @default(true) @map("is_active")
-  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz()
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz()
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  name              String    @db.VarChar(150)
+  description       String?   @db.Text
+  version           Int       @default(1)
+  isActive          Boolean   @default(true) @map("is_active")
+  // ADR-003: ALLOW | FORBID | REPLACE
+  concurrencyPolicy String    @default("FORBID") @map("concurrency_policy") @db.VarChar(10)
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz()
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
 
   user       User           @relation(fields: [userId], references: [id])
   steps      WorkflowStep[]
@@ -59,15 +61,15 @@ model WorkflowStep {
 }
 
 model Schedule {
-  id         String      @id @default(uuid()) @db.Uuid
-  workflowId String      @map("workflow_id") @db.Uuid
-  cronExpr   String      @map("cron_expr") @db.VarChar(100)
-  timezone   String      @default("UTC") @db.VarChar(64)
-  isActive   Boolean     @default(true) @map("is_active")
-  nextRunAt  DateTime    @map("next_run_at") @db.Timestamptz()
-  lastRunAt  DateTime?   @map("last_run_at") @db.Timestamptz()
-  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz()
+  id         String    @id @default(uuid()) @db.Uuid
+  workflowId String    @map("workflow_id") @db.Uuid
+  cronExpr   String    @map("cron_expr") @db.VarChar(100)
+  timezone   String    @default("UTC") @db.VarChar(64)
+  isActive   Boolean   @default(true) @map("is_active")
+  nextRunAt  DateTime  @map("next_run_at") @db.Timestamptz()
+  lastRunAt  DateTime? @map("last_run_at") @db.Timestamptz()
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
 
   workflow   Workflow    @relation(fields: [workflowId], references: [id])
   executions Execution[]
@@ -77,25 +79,27 @@ model Schedule {
 }
 
 model Execution {
-  id               String    @id @default(uuid()) @db.Uuid
-  workflowId       String    @map("workflow_id") @db.Uuid
-  scheduleId       String?   @map("schedule_id") @db.Uuid
-  scheduledAt      DateTime? @map("scheduled_at") @db.Timestamptz()
-  idempotencyKey   String?   @map("idempotency_key") @db.VarChar(100)
-  triggerType      String    @map("trigger_type") @db.VarChar(20)
-  status           String    @db.VarChar(20)
-  workflowSnapshot Json      @map("workflow_snapshot") @db.JsonB
-  workflowVersion  Int       @map("workflow_version")
-  attempts         Int       @default(0)
-  maxAttempts      Int       @default(3) @map("max_attempts")
-  nextRetryAt      DateTime? @map("next_retry_at") @db.Timestamptz()
-  lockedAt         DateTime? @map("locked_at") @db.Timestamptz()
-  startedAt        DateTime? @map("started_at") @db.Timestamptz()
-  finishedAt       DateTime? @map("finished_at") @db.Timestamptz()
-  errorMessage     String?   @map("error_message") @db.Text
-  lockVersion      Int       @default(0) @map("lock_version")
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  id                String    @id @default(uuid()) @db.Uuid
+  workflowId        String    @map("workflow_id") @db.Uuid
+  scheduleId        String?   @map("schedule_id") @db.Uuid
+  scheduledAt       DateTime? @map("scheduled_at") @db.Timestamptz()
+  idempotencyKey    String?   @map("idempotency_key") @db.VarChar(100)
+  triggerType       String    @map("trigger_type") @db.VarChar(20)
+  status            String    @db.VarChar(20)
+  workflowSnapshot  Json      @map("workflow_snapshot") @db.JsonB
+  workflowVersion   Int       @map("workflow_version")
+  // ADR-003: policy chụp lại lúc trigger, dùng cho partial unique index uq_executions_active_per_workflow
+  concurrencyPolicy String    @map("concurrency_policy") @db.VarChar(10)
+  attempts          Int       @default(0)
+  maxAttempts       Int       @default(3) @map("max_attempts")
+  nextRetryAt       DateTime? @map("next_retry_at") @db.Timestamptz()
+  lockedAt          DateTime? @map("locked_at") @db.Timestamptz()
+  startedAt         DateTime? @map("started_at") @db.Timestamptz()
+  finishedAt        DateTime? @map("finished_at") @db.Timestamptz()
+  errorMessage      String?   @map("error_message") @db.Text
+  lockVersion       Int       @default(0) @map("lock_version")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
 
   workflow Workflow        @relation(fields: [workflowId], references: [id])
   schedule Schedule?       @relation(fields: [scheduleId], references: [id])

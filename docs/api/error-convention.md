@@ -40,8 +40,9 @@ Mọi response lỗi (`4xx` và `5xx`) đều trả về đúng một cấu trú
 - **`409 Conflict`**: Xung đột trạng thái hoặc tài nguyên:
   - `EMAIL_ALREADY_EXISTS`
   - `EXECUTION_NOT_RETRYABLE` (cố retry Execution đang `RUNNING` hoặc đã `SUCCEEDED`)
+  - `EXECUTION_NOT_CANCELLABLE` (cố hủy Execution đã kết thúc: `SUCCEEDED` / `FAILED` / `CANCELLED`)
   - `OPTIMISTIC_LOCK_CONFLICT` (dữ liệu vừa bị tiến trình khác cập nhật)
-  - `CONCURRENT_LIMIT_EXCEEDED` (vượt quá số Execution chạy song song cho phép)
+  - `CONCURRENT_LIMIT_EXCEEDED` (vượt quá số Execution chạy song song cho phép — workflow `FORBID` đang có Execution hoạt động; `details[0]` = `{ field: "activeExecutionId", reason: "<uuid>" }`, xem ADR-003)
 - **`422 Unprocessable Entity`** (`WORKFLOW_INACTIVE`): Dữ liệu đúng cú pháp nhưng không thể xử lý theo luật nghiệp vụ (vd: chạy một Workflow đang tắt).
 
 ### Nhóm 3: Infrastructure & Unexpected Error (`500`, `503`)

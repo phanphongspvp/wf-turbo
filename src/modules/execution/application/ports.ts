@@ -1,4 +1,5 @@
 import type {
+  ConcurrencyPolicy,
   ExecutionRecord,
   ExecutionStatus,
   SnapshotStep,
@@ -12,6 +13,7 @@ export interface CreateExecutionParams {
   workflowVersion: number;
   workflowSnapshot: WorkflowSnapshot;
   triggerType: TriggerType;
+  concurrencyPolicy: ConcurrencyPolicy;
   idempotencyKey?: string;
 }
 
@@ -27,7 +29,15 @@ export interface ExecutionRepository {
   findById(executionId: string): Promise<ExecutionRecord | null>;
   findByIdWithSteps(executionId: string): Promise<(ExecutionRecord & { steps: unknown[] }) | null>;
   findByIdempotencyKey(workflowId: string, idempotencyKey: string): Promise<ExecutionRecord | null>;
+  /**
+   * Tạo execution PENDING. Vi phạm uq_executions_active_per_workflow (FORBID/REPLACE)
+   * → ConflictError CONCURRENT_LIMIT_EXCEEDED. Trùng Idempotency-Key → trả execution cũ.
+   */
   createPending(params: CreateExecutionParams): Promise<ExecutionRecord>;
+  /** REPLACE: hủy execution đang hoạt động rồi tạo execution mới trong cùng một transaction. */
+  replaceActiveAndCreatePending(params: CreateExecutionParams): Promise<ExecutionRecord>;
+  /** Hủy nếu còn PENDING/RUNNING; trả null nếu trạng thái đã đổi trước đó. */
+  cancel(executionId: string): Promise<ExecutionRecord | null>;
   listByWorkflow(
     workflowId: string,
     options: { cursor?: string; limit: number; status?: ExecutionStatus },
@@ -65,6 +75,7 @@ export interface WorkflowDefinitionProvider {
     name: string;
     version: number;
     isActive: boolean;
+    concurrencyPolicy: ConcurrencyPolicy;
     steps: SnapshotStep[];
   }>;
 }

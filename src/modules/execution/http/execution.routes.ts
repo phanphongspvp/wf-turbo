@@ -32,76 +32,90 @@ function toAcceptedResponse(execution: ExecutionRecord) {
   };
 }
 
-export function createExecutionRoutes(
-  useCases: ExecutionUseCases,
-  repo: ExecutionRepository,
-) {
+// Command: thay đổi trạng thái, đi qua use-case (business rule + ADR-003 policy)
+function registerCommandRoutes(app: FastifyInstance, useCases: ExecutionUseCases): void {
+  app.post('/workflows/:id/executions', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    const idempotencyKey = parseIdempotencyKey(request);
+
+    const execution = await useCases.startExecution({
+      workflowId: id,
+      userId: getAuthUser(request).sub,
+      triggerType: 'manual',
+      idempotencyKey,
+    });
+
+    return reply.status(202).send(toAcceptedResponse(execution));
+  });
+
+  app.post('/executions/:id/retry', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    const idempotencyKey = parseIdempotencyKey(request);
+
+    const retried = await useCases.retryExecution({
+      executionId: id,
+      userId: getAuthUser(request).sub,
+      idempotencyKey,
+    });
+
+    return reply.status(202).send(toAcceptedResponse(retried));
+  });
+
+  app.post('/executions/:id/cancel', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    const cancelled = await useCases.cancelExecution({
+      executionId: id,
+      userId: getAuthUser(request).sub,
+    });
+    return reply.status(200).send({ executionId: cancelled.id, status: cancelled.status });
+  });
+}
+
+// Query: chỉ đọc, kiểm tra quyền sở hữu rồi đọc thẳng repository
+function registerQueryRoutes(app: FastifyInstance, repo: ExecutionRepository): void {
+  app.get('/workflows/:id/executions', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    // Xác minh quyền sở hữu workflow
+    await workflowService.getDefinition(id, getAuthUser(request).sub);
+
+    const { cursor, limit, status } = listQuerySchema.parse(request.query);
+
+    const page = await repo.listByWorkflow(id, { cursor, limit, status });
+
+    return reply.status(200).send(page);
+  });
+
+  app.get('/executions/:id', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    const execution = await repo.findByIdWithSteps(id);
+    if (!execution) {
+      throw new NotFoundError('Không tìm thấy Execution.');
+    }
+
+    // Kiểm tra user có quyền sở hữu workflow của execution này
+    await workflowService.getDefinition(execution.workflowId, getAuthUser(request).sub);
+
+    return reply.status(200).send(execution);
+  });
+
+  app.get('/executions/:id/logs', async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    const execution = await repo.findById(id);
+    if (!execution) {
+      throw new NotFoundError('Không tìm thấy Execution.');
+    }
+    await workflowService.getDefinition(execution.workflowId, getAuthUser(request).sub);
+
+    const { limit } = logsQuerySchema.parse(request.query);
+    const logs = await repo.listLogs(id, limit);
+    return reply.status(200).send({ data: logs });
+  });
+}
+
+export function createExecutionRoutes(useCases: ExecutionUseCases, repo: ExecutionRepository) {
   return async function executionRoutes(app: FastifyInstance): Promise<void> {
     app.addHook('preHandler', requireAuth);
-
-    app.post('/workflows/:id/executions', async (request, reply) => {
-      const { id } = idParamSchema.parse(request.params);
-      const idempotencyKey = parseIdempotencyKey(request);
-
-      const execution = await useCases.startExecution({
-        workflowId: id,
-        userId: getAuthUser(request).sub,
-        triggerType: 'manual',
-        idempotencyKey,
-      });
-
-      return reply.status(202).send(toAcceptedResponse(execution));
-    });
-
-    app.get('/workflows/:id/executions', async (request, reply) => {
-      const { id } = idParamSchema.parse(request.params);
-      // Xác minh quyền sở hữu workflow
-      await workflowService.getDefinition(id, getAuthUser(request).sub);
-
-      const { cursor, limit, status } = listQuerySchema.parse(request.query);
-
-      const page = await repo.listByWorkflow(id, { cursor, limit, status });
-
-      return reply.status(200).send(page);
-    });
-
-    app.get('/executions/:id', async (request, reply) => {
-      const { id } = idParamSchema.parse(request.params);
-      const execution = await repo.findByIdWithSteps(id);
-      if (!execution) {
-        throw new NotFoundError('Không tìm thấy Execution.');
-      }
-
-      // Kiểm tra user có quyền sở hữu workflow của execution này
-      await workflowService.getDefinition(execution.workflowId, getAuthUser(request).sub);
-
-      return reply.status(200).send(execution);
-    });
-
-    app.get('/executions/:id/logs', async (request, reply) => {
-      const { id } = idParamSchema.parse(request.params);
-      const execution = await repo.findById(id);
-      if (!execution) {
-        throw new NotFoundError('Không tìm thấy Execution.');
-      }
-      await workflowService.getDefinition(execution.workflowId, getAuthUser(request).sub);
-
-      const { limit } = logsQuerySchema.parse(request.query);
-      const logs = await repo.listLogs(id, limit);
-      return reply.status(200).send({ data: logs });
-    });
-
-    app.post('/executions/:id/retry', async (request, reply) => {
-      const { id } = idParamSchema.parse(request.params);
-      const idempotencyKey = parseIdempotencyKey(request);
-
-      const retried = await useCases.retryExecution({
-        executionId: id,
-        userId: getAuthUser(request).sub,
-        idempotencyKey,
-      });
-
-      return reply.status(202).send(toAcceptedResponse(retried));
-    });
+    registerCommandRoutes(app, useCases);
+    registerQueryRoutes(app, repo);
   };
 }

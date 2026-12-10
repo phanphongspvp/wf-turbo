@@ -58,6 +58,8 @@ export const workflowInputSchema = z
     name: z.string().trim().min(1, 'Tên workflow không được để trống').max(150),
     description: z.string().max(1000).nullable().optional(),
     isActive: z.boolean().optional().default(true),
+    // ADR-003: luật khi trigger lúc workflow đang có execution PENDING/RUNNING
+    concurrencyPolicy: z.enum(['ALLOW', 'FORBID', 'REPLACE']).optional().default('FORBID'),
     steps: z.array(workflowStepInputSchema).min(1, 'Workflow phải có ít nhất 1 bước'),
   })
   .superRefine((data, ctx) => {

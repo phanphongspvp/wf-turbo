@@ -1,6 +1,7 @@
 import { prisma } from '../../../shared/db/prisma.js';
 import type { JobQueue } from '../application/ports.js';
 import type {
+  ConcurrencyPolicy,
   ExecutionRecord,
   ExecutionStatus,
   TriggerType,
@@ -14,6 +15,7 @@ interface ClaimedRow {
   trigger_type: string;
   status: string;
   workflow_snapshot: unknown;
+  concurrency_policy: string;
   attempts: number;
   max_attempts: number;
   lock_version: number;
@@ -51,7 +53,7 @@ export class PostgresJobQueue implements JobQueue {
         WHERE e.id = next_job.id
         RETURNING
           e.id, e.workflow_id, e.workflow_version, e.trigger_type, e.status,
-          e.workflow_snapshot, e.attempts, e.max_attempts, e.lock_version,
+          e.workflow_snapshot, e.concurrency_policy, e.attempts, e.max_attempts, e.lock_version,
           e.started_at, e.finished_at, e.error_message, e.created_at;
       `;
 
@@ -65,6 +67,7 @@ export class PostgresJobQueue implements JobQueue {
         triggerType: row.trigger_type as TriggerType,
         status: row.status as ExecutionStatus,
         workflowSnapshot: row.workflow_snapshot as WorkflowSnapshot,
+        concurrencyPolicy: row.concurrency_policy as ConcurrencyPolicy,
         attempts: row.attempts,
         maxAttempts: row.max_attempts,
         lockVersion: row.lock_version,

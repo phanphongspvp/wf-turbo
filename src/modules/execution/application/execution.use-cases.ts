@@ -1,9 +1,14 @@
 import { AppError, ConflictError, NotFoundError } from '../../../shared/errors/app-error.js';
 import { eventBus } from '../../../shared/events/event-bus.js';
-import { canRetryExecution } from '../domain/execution-state.js';
+import { canCancelExecution, canRetryExecution } from '../domain/execution-state.js';
 import type { ExecutionRecord, TriggerType, WorkflowSnapshot } from '../domain/execution-types.js';
 import type { WorkflowRunner } from '../domain/workflow-runner.js';
-import type { ExecutionRepository, JobQueue, WorkflowDefinitionProvider } from './ports.js';
+import type {
+  CreateExecutionParams,
+  ExecutionRepository,
+  JobQueue,
+  WorkflowDefinitionProvider,
+} from './ports.js';
 
 export class ExecutionUseCases {
   // Nhận WorkflowRunner đã lắp sẵn port (HTTP client, Clock) từ composition root (index.ts)
@@ -42,11 +47,12 @@ export class ExecutionUseCases {
       steps: wf.steps,
     };
 
-    return this.repo.createPending({
+    return this.enqueue({
       workflowId: wf.id,
       workflowVersion: wf.version,
       workflowSnapshot: snapshot,
       triggerType: params.triggerType,
+      concurrencyPolicy: wf.concurrencyPolicy,
       idempotencyKey: params.idempotencyKey,
     });
   }
@@ -81,13 +87,44 @@ export class ExecutionUseCases {
       );
     }
 
-    return this.repo.createPending({
+    // Retry dùng lại snapshot và policy của execution gốc (ADR-003 §3.1)
+    return this.enqueue({
       workflowId: original.workflowId,
       workflowVersion: original.workflowVersion,
       workflowSnapshot: original.workflowSnapshot,
       triggerType: 'retry',
+      concurrencyPolicy: original.concurrencyPolicy,
       idempotencyKey: params.idempotencyKey,
     });
+  }
+
+  async cancelExecution(params: { executionId: string; userId: string }): Promise<ExecutionRecord> {
+    const execution = await this.repo.findById(params.executionId);
+    if (!execution) {
+      throw new NotFoundError('Không tìm thấy Execution.');
+    }
+
+    // Kiểm tra quyền sở hữu workflow
+    await this.workflowProvider.getDefinition(execution.workflowId, params.userId);
+
+    // cancel() trả null khi execution vừa kết thúc giữa lúc đọc và lúc hủy
+    const cancelled = canCancelExecution(execution.status)
+      ? await this.repo.cancel(execution.id)
+      : null;
+    if (!cancelled) {
+      throw new ConflictError(
+        'EXECUTION_NOT_CANCELLABLE',
+        'Chỉ có thể hủy Execution ở trạng thái PENDING hoặc RUNNING.',
+      );
+    }
+    return cancelled;
+  }
+
+  // ADR-003: REPLACE hủy execution đang hoạt động; FORBID/ALLOW để DB index quyết định
+  private enqueue(params: CreateExecutionParams): Promise<ExecutionRecord> {
+    return params.concurrencyPolicy === 'REPLACE'
+      ? this.repo.replaceActiveAndCreatePending(params)
+      : this.repo.createPending(params);
   }
 
   async processNextJob(): Promise<boolean> {

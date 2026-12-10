@@ -45,11 +45,14 @@ export type WorkflowStepDTO =
       position: number;
     };
 
+export type ConcurrencyPolicy = 'ALLOW' | 'FORBID' | 'REPLACE';
+
 export interface WorkflowDefinitionDTO {
   id: string;
   userId: string;
   name: string;
   version: number;
   isActive: boolean;
+  concurrencyPolicy: ConcurrencyPolicy;
   steps: WorkflowStepDTO[];
 }

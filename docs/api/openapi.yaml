@@ -146,7 +146,14 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
-          $ref: '#/components/responses/ConflictError'
+          description: |
+            `CONCURRENT_LIMIT_EXCEEDED` — workflow có `concurrencyPolicy: FORBID` (hoặc REPLACE bị
+            request đồng thời chen trước) và đang có Execution `PENDING`/`RUNNING`.
+            `details[0]` = `{ field: "activeExecutionId", reason: "<uuid>" }`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
     get:
       tags: [Executions]
@@ -196,7 +203,7 @@ paths:
       - $ref: '#/components/parameters/ResourceId'
     post:
       tags: [Executions]
-      summary: Chạy lại một Execution đã FAILED
+      summary: Chạy lại một Execution đã FAILED (dùng snapshot và concurrencyPolicy của Execution gốc)
       parameters:
         - name: Idempotency-Key
           in: header
@@ -211,6 +218,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExecutionAccepted'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /executions/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags: [Executions]
+      summary: Hủy Execution đang PENDING hoặc RUNNING (ADR-003)
+      description: |
+        Đặt trạng thái `CANCELLED` ngay lập tức và giải phóng slot `FORBID`.
+        Worker đang chạy Execution đó sẽ không ghi đè được kết quả cuối.
+      responses:
+        '200':
+          description: Đã hủy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [executionId, status]
+                properties:
+                  executionId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [CANCELLED]
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
@@ -303,6 +339,13 @@ components:
         isActive:
           type: boolean
           default: true
+        concurrencyPolicy:
+          type: string
+          enum: [ALLOW, FORBID, REPLACE]
+          default: FORBID
+          description: |
+            Khi trigger lúc workflow đang có Execution `PENDING`/`RUNNING` (ADR-003):
+            `ALLOW` chạy chồng; `FORBID` trả 409; `REPLACE` hủy Execution cũ rồi tạo mới.
         steps:
           type: array
           minItems: 1

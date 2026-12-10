@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/db/prisma.js';
 import { NotFoundError } from '../../shared/errors/app-error.js';
 import { eventBus } from '../../shared/events/event-bus.js';
-import type { WorkflowDefinitionDTO, WorkflowStepDTO } from './workflow.dto.js';
+import type { ConcurrencyPolicy, WorkflowDefinitionDTO, WorkflowStepDTO } from './workflow.dto.js';
 import type { WorkflowInput } from './workflow.schema.js';
 
 function mapStepsToDto(
@@ -77,6 +77,7 @@ export class WorkflowService {
         name: input.name,
         description: input.description ?? null,
         isActive: input.isActive,
+        concurrencyPolicy: input.concurrencyPolicy,
         steps: {
           create: buildStepCreateData(input.steps),
         },
@@ -134,6 +135,7 @@ export class WorkflowService {
       name: wf.name,
       version: wf.version,
       isActive: wf.isActive,
+      concurrencyPolicy: wf.concurrencyPolicy as ConcurrencyPolicy,
       steps: mapStepsToDto(wf.steps),
     };
   }
@@ -154,6 +156,7 @@ export class WorkflowService {
           name: input.name,
           description: input.description ?? null,
           isActive: input.isActive,
+          concurrencyPolicy: input.concurrencyPolicy,
           version: { increment: 1 },
           steps: {
             create: buildStepCreateData(input.steps),
