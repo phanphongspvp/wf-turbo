@@ -153,8 +153,47 @@ describe('ADR-003 — Job lifecycle: lease, heartbeat, reaper, cancel', () => {
       const row = await prisma.execution.findUniqueOrThrow({ where: { id: exec.id } });
       expect(row.status).toBe('CANCELLED');
       const steps = await prisma.executionStep.findMany({ where: { executionId: exec.id } });
-      expect(steps.map((s) => s.status)).toEqual(['FAILED']);
+      expect(steps.map((s) => s.status)).toEqual(['CANCELLED']);
       expect(steps[0]?.errorMessage).toContain('bị dừng');
+    });
+
+    it('hủy khi worker đã chết → API tự đóng bước RUNNING thành CANCELLED', async () => {
+      const exec = await insertExecution({ status: 'RUNNING', lockedAgoMs: 0 });
+      await prisma.executionStep.createMany({
+        data: [
+          { executionId: exec.id, stepKey: 'a', stepType: 'delay', status: 'SUCCEEDED' },
+          { executionId: exec.id, stepKey: 'b', stepType: 'delay', status: 'RUNNING' },
+        ],
+      });
+
+      expect(await repo.cancel(exec.id)).not.toBeNull();
+
+      const steps = await prisma.executionStep.findMany({
+        where: { executionId: exec.id },
+        orderBy: { stepKey: 'asc' },
+      });
+      expect(steps.map((s) => s.status)).toEqual(['SUCCEEDED', 'CANCELLED']);
+      expect(steps[1]?.finishedAt).not.toBeNull();
+    });
+
+    it('REPLACE hủy execution cũ → bước RUNNING của nó cũng thành CANCELLED', async () => {
+      const old = await insertExecution({ status: 'RUNNING', lockedAgoMs: 0 });
+      await prisma.execution.update({ where: { id: old.id }, data: { concurrencyPolicy: 'REPLACE' } });
+      await prisma.executionStep.create({
+        data: { executionId: old.id, stepKey: 'wait', stepType: 'delay', status: 'RUNNING' },
+      });
+
+      const fresh = await repo.replaceActiveAndCreatePending({
+        workflowId,
+        workflowVersion: 1,
+        workflowSnapshot: snapshot(100),
+        triggerType: 'manual',
+        concurrencyPolicy: 'REPLACE',
+      });
+
+      const step = await prisma.executionStep.findFirstOrThrow({ where: { executionId: old.id } });
+      expect(step.status).toBe('CANCELLED');
+      await repo.cancel(fresh.id); // dọn: không để PENDING lọt sang test khác
     });
 
     it('worker "zombie" (job đã bị reaper thu hồi) → tự dừng, không ghi đè FAILED', async () => {
@@ -171,6 +210,9 @@ describe('ADR-003 — Job lifecycle: lease, heartbeat, reaper, cancel', () => {
       const row = await prisma.execution.findUniqueOrThrow({ where: { id: exec.id } });
       expect(row.status).toBe('FAILED');
       expect(row.errorMessage).toBe('reaped');
+      // Execution không bị hủy mà bị thu hồi → bước dở dang là FAILED, không phải CANCELLED
+      const steps = await prisma.executionStep.findMany({ where: { executionId: exec.id } });
+      expect(steps.map((s) => s.status)).toEqual(['FAILED']);
     });
   });
 });

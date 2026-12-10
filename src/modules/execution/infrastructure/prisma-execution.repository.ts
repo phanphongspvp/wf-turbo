@@ -14,6 +14,7 @@ import type {
   TriggerType,
   WorkflowSnapshot,
 } from '../domain/execution-types.js';
+import * as stepWrites from './prisma-execution-step.writes.js';
 
 function toExecutionRecord(row: Execution): ExecutionRecord {
   return {
@@ -126,6 +127,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
           },
           data: cancelledData(),
         });
+        await stepWrites.closeCancelledSteps(tx, { workflowId: params.workflowId });
         return tx.execution.create({ data: toCreateData(params) });
       });
       return toExecutionRecord(row);
@@ -169,11 +171,15 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   }
 
   async cancel(executionId: string): Promise<ExecutionRecord | null> {
-    const res = await prisma.execution.updateMany({
-      where: { id: executionId, status: { in: ACTIVE_STATUSES } },
-      data: cancelledData(),
+    const count = await prisma.$transaction(async (tx) => {
+      const res = await tx.execution.updateMany({
+        where: { id: executionId, status: { in: ACTIVE_STATUSES } },
+        data: cancelledData(),
+      });
+      if (res.count === 1) await stepWrites.closeCancelledSteps(tx, { id: executionId });
+      return res.count;
     });
-    return res.count === 1 ? this.findById(executionId) : null;
+    return count === 1 ? this.findById(executionId) : null;
   }
 
   async listByWorkflow(
@@ -266,51 +272,33 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   }
 
   async cancelActiveByWorkflow(workflowId: string): Promise<number> {
-    const res = await prisma.execution.updateMany({
-      where: {
-        workflowId,
-        status: { in: ['PENDING', 'RUNNING'] },
-      },
-      data: cancelledData(),
-    });
-    return res.count;
-  }
-
-  async createStepRecord(executionId: string, step: SnapshotStep, input: unknown): Promise<string> {
-    const row = await prisma.executionStep.create({
-      data: {
-        executionId,
-        stepKey: step.stepKey,
-        stepType: step.type,
-        status: 'RUNNING',
-        input: input as Prisma.InputJsonValue,
-        startedAt: new Date(),
-      },
-      select: { id: true },
-    });
-    return row.id;
-  }
-
-  async completeStepRecord(stepRecordId: string, output: unknown): Promise<void> {
-    await prisma.executionStep.update({
-      where: { id: stepRecordId },
-      data: {
-        status: 'SUCCEEDED',
-        output: output as Prisma.InputJsonValue,
-        finishedAt: new Date(),
-      },
+    return prisma.$transaction(async (tx) => {
+      const res = await tx.execution.updateMany({
+        where: {
+          workflowId,
+          status: { in: ['PENDING', 'RUNNING'] },
+        },
+        data: cancelledData(),
+      });
+      await stepWrites.closeCancelledSteps(tx, { workflowId });
+      return res.count;
     });
   }
 
-  async failStepRecord(stepRecordId: string, errorMessage: string): Promise<void> {
-    await prisma.executionStep.update({
-      where: { id: stepRecordId },
-      data: {
-        status: 'FAILED',
-        errorMessage,
-        finishedAt: new Date(),
-      },
-    });
+  createStepRecord(executionId: string, step: SnapshotStep, input: unknown): Promise<string> {
+    return stepWrites.createStepRecord(executionId, step, input);
+  }
+
+  completeStepRecord(stepRecordId: string, output: unknown): Promise<void> {
+    return stepWrites.completeStepRecord(stepRecordId, output);
+  }
+
+  failStepRecord(stepRecordId: string, errorMessage: string): Promise<void> {
+    return stepWrites.failStepRecord(stepRecordId, errorMessage);
+  }
+
+  abortStepRecord(stepRecordId: string, errorMessage: string): Promise<void> {
+    return stepWrites.abortStepRecord(stepRecordId, errorMessage);
   }
 
   async appendLog(

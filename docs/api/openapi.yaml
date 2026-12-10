@@ -414,6 +414,9 @@ components:
           nullable: true
         steps:
           type: array
+          description: >-
+            Chỉ gồm các bước đã bắt đầu. `status` của bước: RUNNING, SUCCEEDED, FAILED, CANCELLED
+            (bị cắt ngang vì execution bị hủy hoặc bị REPLACE).
           items:
             type: object
 

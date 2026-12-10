@@ -159,3 +159,14 @@ Bổ sung khi triển khai §3.3, không thay đổi quyết định:
 1. **Runner đóng bước đang chạy dở khi bị dừng.** §3.3 ghi "không ghi thêm step/log"; khi triển khai, runner vẫn ghi **đúng một** cập nhật: đánh `FAILED` bước của chính nó đang chạy dở (lý do: "Bước bị dừng: Execution đã bị hủy hoặc worker mất lease."). Nếu không, execution bị hủy sẽ để lại một `execution_step` ở `RUNNING` vĩnh viễn (reaper chỉ dọn bước của execution nó thu hồi). Runner không ghi log và không gọi `markFinished`.
 2. **Thời hạn lease là cấu hình của queue**, không phải hằng số rời trong worker: `new PostgresJobQueue(LEASE_MS)` tại composition root `execution/index.ts` (`LEASE_MS = 30_000`); heartbeat chạy mỗi `leaseMs / 3` (= 10 giây). Giống *visibility timeout* là thuộc tính của queue SQS, và cho phép test dùng lease ngắn.
 3. Heartbeat và điều kiện hết lease đều dùng `NOW()` của PostgreSQL, tránh lệch đồng hồ giữa các máy chạy Worker.
+
+## 7. Bổ sung: trạng thái `CANCELLED` cho step (2026-12-10)
+
+Phát hiện khi test thủ công: hủy một execution khi worker **đã chết** để lại bước dở dang ở `RUNNING` mãi, vì không còn worker nào đóng nó, còn reaper chỉ quét execution đang `RUNNING`. Mục này thay thế cách đóng bước ở §6.1:
+
+1. **Thêm `CANCELLED` vào trạng thái step.** Bước bị cắt ngang do execution bị hủy được ghi là `CANCELLED`, để phân biệt với bước lỗi thật (`FAILED`).
+2. **Bên nào đưa execution ra khỏi `RUNNING` thì bên đó đóng các bước dở dang, trong cùng transaction:**
+   - API hủy, REPLACE, hoặc xóa workflow đánh các bước `RUNNING` thành `CANCELLED`.
+   - Reaper vẫn đánh chúng thành `FAILED` như trước.
+3. **Runner bị abort chỉ đóng bước của mình nếu bước đó vẫn còn `RUNNING`.** Trường hợp này xảy ra khi runner bắt đầu bước mới sau thời điểm API đã hủy. Trạng thái được chọn theo execution: `CANCELLED` nếu execution đã bị hủy, ngược lại `FAILED` (worker zombie). Runner không ghi đè bước mà API hoặc reaper đã đóng.
+4. Bước đã `SUCCEEDED` giữ nguyên, và các bước chưa bắt đầu thì không có dòng nào trong `execution_steps`. Hủy **không phải rollback**: hiệu ứng phụ của bước đã chạy không được hoàn tác. Hoàn tác cần bước bù theo mô hình Saga, nằm ngoài phạm vi ADR này.

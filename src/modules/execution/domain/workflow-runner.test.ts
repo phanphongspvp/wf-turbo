@@ -13,6 +13,7 @@ function createMemoryHook() {
   const started: string[] = [];
   const succeeded: string[] = [];
   const failed: string[] = [];
+  const aborted: string[] = [];
   let seq = 0;
 
   const hook: StepExecutionHook = {
@@ -26,12 +27,15 @@ function createMemoryHook() {
     async onStepFailure(_id, step) {
       failed.push(step.stepKey);
     },
+    async onStepAborted(id) {
+      aborted.push(id);
+    },
     async onLog(_level, message) {
       logs.push(message);
     },
   };
 
-  return { hook, logs, started, succeeded, failed };
+  return { hook, logs, started, succeeded, failed, aborted };
 }
 
 describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần DB/mạng)', () => {
@@ -272,13 +276,14 @@ describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần 
             controller.abort();
           }),
       };
-      const { hook, started, failed, logs } = createMemoryHook();
+      const { hook, started, failed, aborted, logs } = createMemoryHook();
 
       const result = await new WorkflowRunner(noHttp, clock).run(twoDelays, hook, controller.signal);
 
       expect(result).toMatchObject({ succeeded: false, aborted: true });
       expect(started).toEqual(['long']);
-      expect(failed).toEqual(['long']);
+      expect(aborted).toEqual(['step-1']);
+      expect(failed).toEqual([]);
       expect(logs).toEqual(['Bắt đầu bước "long" (delay)']);
     });
 

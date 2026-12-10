@@ -58,6 +58,8 @@ export interface ExecutionRepository {
   createStepRecord(executionId: string, step: SnapshotStep, input: unknown): Promise<string>;
   completeStepRecord(stepRecordId: string, output: unknown): Promise<void>;
   failStepRecord(stepRecordId: string, errorMessage: string): Promise<void>;
+  /** Đóng bước bị cắt ngang nếu còn RUNNING: CANCELLED khi execution đã bị hủy, ngược lại FAILED. */
+  abortStepRecord(stepRecordId: string, errorMessage: string): Promise<void>;
   appendLog(
     executionId: string,
     level: 'INFO' | 'WARN' | 'ERROR',

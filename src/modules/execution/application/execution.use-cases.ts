@@ -147,6 +147,8 @@ export class ExecutionUseCases {
             this.repo.completeStepRecord(stepRecordId, output),
           onStepFailure: (stepRecordId, _step, errorMessage) =>
             this.repo.failStepRecord(stepRecordId, errorMessage),
+          onStepAborted: (stepRecordId, errorMessage) =>
+            this.repo.abortStepRecord(stepRecordId, errorMessage),
           onLog: (level, message, stepRecordId) =>
             this.repo.appendLog(job.id, level, message, stepRecordId),
         },

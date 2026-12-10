@@ -29,6 +29,8 @@ export interface StepExecutionHook {
   onStepStart(step: SnapshotStep, input: unknown): Promise<string>;
   onStepSuccess(stepRecordId: string, step: SnapshotStep, output: unknown): Promise<void>;
   onStepFailure(stepRecordId: string, step: SnapshotStep, errorMessage: string): Promise<void>;
+  // Bước bị cắt ngang vì job không còn thuộc worker này (hủy / REPLACE / mất lease)
+  onStepAborted(stepRecordId: string, errorMessage: string): Promise<void>;
   onLog(level: 'INFO' | 'WARN' | 'ERROR', message: string, stepRecordId?: string): Promise<void>;
 }
 
@@ -91,7 +93,7 @@ export class WorkflowRunner {
       } catch (err) {
         if (signal?.aborted) {
           // Chỉ đóng bước đang chạy dở của chính mình, không ghi log/kết quả execution
-          await hook.onStepFailure(stepRecordId, step, ABORTED_MESSAGE);
+          await hook.onStepAborted(stepRecordId, ABORTED_MESSAGE);
           return { succeeded: false, aborted: true, errorMessage: ABORTED_MESSAGE, outputs };
         }
         const errorMessage = err instanceof Error ? err.message : String(err);

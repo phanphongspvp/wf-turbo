@@ -2,7 +2,7 @@ export type ExecutionStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | '
 export type TriggerType = 'manual' | 'schedule' | 'retry';
 // ADR-003: luật chạy chồng của workflow, được chụp vào từng execution lúc trigger
 export type ConcurrencyPolicy = 'ALLOW' | 'FORBID' | 'REPLACE';
-export type StepStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'SKIPPED';
+export type StepStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'SKIPPED' | 'CANCELLED';
 
 export interface SnapshotHttpStep {
   stepKey: string;
