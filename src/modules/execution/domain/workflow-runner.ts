@@ -46,6 +46,11 @@ export interface RunResult {
 
 const ABORTED_MESSAGE = 'Bước bị dừng: Execution đã bị hủy hoặc worker mất lease.';
 
+// Lý do dừng: caller có thể truyền chuỗi qua abort(reason), vd: worker shutdown (ADR-004)
+function abortMessage(signal: AbortSignal): string {
+  return typeof signal.reason === 'string' ? signal.reason : ABORTED_MESSAGE;
+}
+
 interface StepOutcome {
   output: unknown;
   nextKey: string | null;
@@ -93,8 +98,9 @@ export class WorkflowRunner {
       } catch (err) {
         if (signal?.aborted) {
           // Chỉ đóng bước đang chạy dở của chính mình, không ghi log/kết quả execution
-          await hook.onStepAborted(stepRecordId, ABORTED_MESSAGE);
-          return { succeeded: false, aborted: true, errorMessage: ABORTED_MESSAGE, outputs };
+          const message = abortMessage(signal);
+          await hook.onStepAborted(stepRecordId, message);
+          return { succeeded: false, aborted: true, errorMessage: message, outputs };
         }
         const errorMessage = err instanceof Error ? err.message : String(err);
         await hook.onStepFailure(stepRecordId, step, errorMessage);
@@ -114,7 +120,7 @@ export class WorkflowRunner {
     signal?: AbortSignal,
   ): Promise<RunResult | null> {
     if (signal?.aborted) {
-      return { succeeded: false, aborted: true, errorMessage: ABORTED_MESSAGE, outputs };
+      return { succeeded: false, aborted: true, errorMessage: abortMessage(signal), outputs };
     }
     if (executedCount > MAX_STEPS_PER_RUN) {
       const msg = `Vượt quá giới hạn ${MAX_STEPS_PER_RUN} bước trong một lần chạy (nghi ngờ vòng lặp vô hạn).`;

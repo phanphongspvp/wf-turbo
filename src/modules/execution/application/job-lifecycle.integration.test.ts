@@ -60,10 +60,10 @@ describe('ADR-003 — Job lifecycle: lease, heartbeat, reaper, cancel', () => {
   }
 
   // Chạy processNextJob ở nền, chờ tới khi bước delay đã bắt đầu
-  async function startLongJob(delayMs: number) {
+  async function startLongJob(delayMs: number, stopSignal?: AbortSignal) {
     const exec = await insertExecution({ status: 'PENDING', delayMs });
     const startedAt = Date.now();
-    const processing = useCases.processNextJob();
+    const processing = useCases.processNextJob(stopSignal);
     await waitFor(
       async () => (await prisma.executionStep.count({ where: { executionId: exec.id } })) > 0,
     );
@@ -213,6 +213,74 @@ describe('ADR-003 — Job lifecycle: lease, heartbeat, reaper, cancel', () => {
       // Execution không bị hủy mà bị thu hồi → bước dở dang là FAILED, không phải CANCELLED
       const steps = await prisma.executionStep.findMany({ where: { executionId: exec.id } });
       expect(steps.map((s) => s.status)).toEqual(['FAILED']);
+    });
+  });
+
+  // ADR-004: stopSignal mô phỏng "hết thời gian drain" của worker.ts
+  describe('Graceful shutdown (ADR-004)', () => {
+    function stepsOf(executionId: string) {
+      return prisma.executionStep.findMany({
+        where: { executionId },
+        orderBy: [{ attempt: 'asc' }, { startedAt: 'asc' }],
+      });
+    }
+
+    it('job ngắn xong trước deadline drain → SUCCEEDED, không chạy lại', async () => {
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 1_000);
+      const exec = await insertExecution({ status: 'PENDING', delayMs: 100 });
+
+      await useCases.processNextJob(stop.signal);
+      clearTimeout(timer);
+
+      const row = await prisma.execution.findUniqueOrThrow({ where: { id: exec.id } });
+      expect(row.status).toBe('SUCCEEDED');
+      expect((await stepsOf(exec.id)).map((s) => [s.attempt, s.status])).toEqual([
+        [1, 'SUCCEEDED'],
+      ]);
+    });
+
+    it('job dài quá deadline → release về PENDING, lượt sau chạy lại với attempt 2', async () => {
+      const stop = new AbortController();
+      const { exec, processing } = await startLongJob(1_500, stop.signal);
+
+      stop.abort();
+      await processing;
+
+      const released = await prisma.execution.findUniqueOrThrow({ where: { id: exec.id } });
+      expect(released.status).toBe('PENDING');
+      expect(released.lockedAt).toBeNull();
+      expect(released.lockVersion).toBeGreaterThan(exec.lockVersion + 1);
+      const log = await prisma.executionLog.findFirst({
+        where: { executionId: exec.id, level: 'WARN' },
+      });
+      expect(log?.message).toContain('Worker shutdown');
+
+      // Worker khác nhận lại job
+      await useCases.processNextJob();
+
+      const row = await prisma.execution.findUniqueOrThrow({ where: { id: exec.id } });
+      expect(row.status).toBe('SUCCEEDED');
+      expect(row.attempts).toBe(2);
+      const steps = await stepsOf(exec.id);
+      expect(steps.map((s) => [s.attempt, s.status])).toEqual([
+        [1, 'FAILED'],
+        [2, 'SUCCEEDED'],
+      ]);
+      expect(steps[0]?.errorMessage).toBe('Worker shutdown, job được trả về hàng đợi.');
+    });
+
+    it('job vừa bị hủy lúc shutdown → không release, giữ CANCELLED', async () => {
+      const stop = new AbortController();
+      const { exec, processing } = await startLongJob(5_000, stop.signal);
+
+      expect(await repo.cancel(exec.id)).not.toBeNull();
+      stop.abort();
+      await processing;
+
+      const row = await prisma.execution.findUniqueOrThrow({ where: { id: exec.id } });
+      expect(row.status).toBe('CANCELLED');
+      expect((await stepsOf(exec.id)).map((s) => s.status)).toEqual(['CANCELLED']);
     });
   });
 });

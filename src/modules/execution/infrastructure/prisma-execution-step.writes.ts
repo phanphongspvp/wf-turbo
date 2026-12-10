@@ -20,12 +20,14 @@ export function closeCancelledSteps(
 
 export async function createStepRecord(
   executionId: string,
+  attempt: number,
   step: SnapshotStep,
   input: unknown,
 ): Promise<string> {
   const row = await prisma.executionStep.create({
     data: {
       executionId,
+      attempt,
       stepKey: step.stepKey,
       stepType: step.type,
       status: 'RUNNING',

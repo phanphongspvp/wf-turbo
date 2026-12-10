@@ -416,7 +416,8 @@ components:
           type: array
           description: >-
             Chỉ gồm các bước đã bắt đầu. `status` của bước: RUNNING, SUCCEEDED, FAILED, CANCELLED
-            (bị cắt ngang vì execution bị hủy hoặc bị REPLACE).
+            (bị cắt ngang vì execution bị hủy hoặc bị REPLACE). `attempt`: lượt chạy của execution
+            mà bước thuộc về; khi worker shutdown, job được trả về hàng đợi và chạy lại ở lượt sau (ADR-004).
           items:
             type: object
 

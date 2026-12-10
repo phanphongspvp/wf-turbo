@@ -55,7 +55,13 @@ export interface ExecutionRepository {
    * false → job không còn thuộc worker này (bị hủy / REPLACE / reaper thu hồi).
    */
   heartbeat(executionId: string, lockVersion: number): Promise<boolean>;
-  createStepRecord(executionId: string, step: SnapshotStep, input: unknown): Promise<string>;
+  /** attempt: lượt chạy hiện tại của execution (ADR-004 §3.2). */
+  createStepRecord(
+    executionId: string,
+    attempt: number,
+    step: SnapshotStep,
+    input: unknown,
+  ): Promise<string>;
   completeStepRecord(stepRecordId: string, output: unknown): Promise<void>;
   failStepRecord(stepRecordId: string, errorMessage: string): Promise<void>;
   /** Đóng bước bị cắt ngang nếu còn RUNNING: CANCELLED khi execution đã bị hủy, ngược lại FAILED. */
@@ -77,6 +83,11 @@ export interface JobQueue {
    * cùng các bước RUNNING của chúng. Trả về các job đã thu hồi.
    */
   reapExpiredLeases(): Promise<Array<{ id: string; workflowId: string }>>;
+  /**
+   * Trả job về PENDING khi worker shutdown (ADR-004 §3.1), chỉ khi worker còn sở hữu job
+   * (RUNNING và lock_version khớp). false → job đã bị hủy / REPLACE / thu hồi, giữ nguyên.
+   */
+  release(executionId: string, lockVersion: number): Promise<boolean>;
 }
 
 export interface WorkflowDefinitionProvider {

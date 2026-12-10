@@ -298,5 +298,22 @@ describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần 
       expect(result).toMatchObject({ succeeded: false, aborted: true });
       expect(started).toEqual([]);
     });
+
+    it('abort kèm lý do dạng chuỗi (ADR-004: worker shutdown) → dùng lý do đó làm thông báo', async () => {
+      const controller = new AbortController();
+      const clock: RunnerClock = {
+        sleep: (_ms, signal) =>
+          new Promise((_resolve, reject) => {
+            signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+            controller.abort('Worker shutdown');
+          }),
+      };
+      const { hook, aborted } = createMemoryHook();
+
+      const result = await new WorkflowRunner(noHttp, clock).run(twoDelays, hook, controller.signal);
+
+      expect(result).toMatchObject({ aborted: true, errorMessage: 'Worker shutdown' });
+      expect(aborted).toEqual(['step-1']);
+    });
   });
 });

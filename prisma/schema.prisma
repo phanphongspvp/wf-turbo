@@ -116,6 +116,8 @@ model ExecutionStep {
   executionId  String    @map("execution_id") @db.Uuid
   stepKey      String    @map("step_key") @db.VarChar(80)
   stepType     String    @map("step_type") @db.VarChar(32)
+  // ADR-004: lượt chạy của execution (= executions.attempts lúc bước bắt đầu)
+  attempt      Int       @default(1)
   status       String    @db.VarChar(20)
   input        Json?     @db.JsonB
   output       Json?     @db.JsonB

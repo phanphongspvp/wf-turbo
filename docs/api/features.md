@@ -41,4 +41,5 @@ Base URL: `/api/v1`. Mọi endpoint đều yêu cầu `Authorization: Bearer <to
 - **Chỉ thấy dữ liệu của mình:** truy cập tài nguyên của người khác nhận `404`.
 - **Snapshot:** mỗi lần chạy dùng bản chụp workflow tại thời điểm trigger, nên sửa workflow không ảnh hưởng execution đang chạy.
 - **Tự phục hồi khi worker chết:** execution bị kẹt được đánh `FAILED` sau khoảng 30 giây (ADR-003).
+- **Dừng worker an toàn:** khi deploy/stop, job chưa xong trong 3 giây được trả về hàng đợi và chạy lại ở lượt sau (ADR-004).
 - **Lỗi thống nhất:** mọi lỗi theo khuôn trong `error-convention.md`.

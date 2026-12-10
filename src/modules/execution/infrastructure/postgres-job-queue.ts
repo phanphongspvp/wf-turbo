@@ -83,6 +83,19 @@ export class PostgresJobQueue implements JobQueue {
     });
   }
 
+  async release(executionId: string, lockVersion: number): Promise<boolean> {
+    // Tăng lock_version: heartbeat / markFinished của lượt cũ (nếu còn) không ghi đè được
+    const count = await prisma.$executeRaw`
+      UPDATE executions
+      SET status = 'PENDING',
+          locked_at = NULL,
+          lock_version = lock_version + 1,
+          updated_at = NOW()
+      WHERE id = ${executionId}::uuid AND status = 'RUNNING' AND lock_version = ${lockVersion}
+    `;
+    return count === 1;
+  }
+
   async reapExpiredLeases(): Promise<Array<{ id: string; workflowId: string }>> {
     return prisma.$transaction(async (tx) => {
       // SKIP LOCKED: nhiều worker cùng quét không thu hồi trùng; tăng lock_version để

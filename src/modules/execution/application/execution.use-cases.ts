@@ -10,6 +10,8 @@ import type {
   WorkflowDefinitionProvider,
 } from './ports.js';
 
+const SHUTDOWN_MESSAGE = 'Worker shutdown, job được trả về hàng đợi.';
+
 export class ExecutionUseCases {
   // Nhận WorkflowRunner đã lắp sẵn port (HTTP client, Clock) từ composition root (index.ts)
   constructor(
@@ -127,7 +129,8 @@ export class ExecutionUseCases {
       : this.repo.createPending(params);
   }
 
-  async processNextJob(): Promise<boolean> {
+  // stopSignal: worker shutdown hết thời gian drain (ADR-004) → abort job rồi trả về PENDING
+  async processNextJob(stopSignal?: AbortSignal): Promise<boolean> {
     await this.reapExpiredLeases();
 
     const job = await this.queue.claimNextPendingJob();
@@ -135,31 +138,11 @@ export class ExecutionUseCases {
       return false;
     }
 
-    const controller = new AbortController();
-    const stopHeartbeat = this.startHeartbeat(job, controller);
-    let result;
-    try {
-      result = await this.runner.run(
-        job.workflowSnapshot,
-        {
-          onStepStart: (step, input) => this.repo.createStepRecord(job.id, step, input),
-          onStepSuccess: (stepRecordId, _step, output) =>
-            this.repo.completeStepRecord(stepRecordId, output),
-          onStepFailure: (stepRecordId, _step, errorMessage) =>
-            this.repo.failStepRecord(stepRecordId, errorMessage),
-          onStepAborted: (stepRecordId, errorMessage) =>
-            this.repo.abortStepRecord(stepRecordId, errorMessage),
-          onLog: (level, message, stepRecordId) =>
-            this.repo.appendLog(job.id, level, message, stepRecordId),
-        },
-        controller.signal,
-      );
-    } finally {
-      stopHeartbeat();
-    }
+    const result = await this.runJob(job, stopSignal);
 
     // Job không còn thuộc worker này (bị hủy / REPLACE / reaper thu hồi) → không ghi kết quả cuối
     if (result.aborted) {
+      if (stopSignal?.aborted) await this.releaseJob(job);
       return true;
     }
 
@@ -180,6 +163,44 @@ export class ExecutionUseCases {
     }
 
     return true;
+  }
+
+  // Chạy snapshot với heartbeat; job bị abort khi mất lease hoặc khi stopSignal kích hoạt
+  private async runJob(job: ExecutionRecord, stopSignal?: AbortSignal) {
+    const controller = new AbortController();
+    const onStop = () => controller.abort(SHUTDOWN_MESSAGE);
+    if (stopSignal?.aborted) onStop();
+    stopSignal?.addEventListener('abort', onStop, { once: true });
+    const stopHeartbeat = this.startHeartbeat(job, controller);
+    try {
+      return await this.runner.run(
+        job.workflowSnapshot,
+        {
+          onStepStart: (step, input) =>
+            this.repo.createStepRecord(job.id, job.attempts, step, input),
+          onStepSuccess: (stepRecordId, _step, output) =>
+            this.repo.completeStepRecord(stepRecordId, output),
+          onStepFailure: (stepRecordId, _step, errorMessage) =>
+            this.repo.failStepRecord(stepRecordId, errorMessage),
+          onStepAborted: (stepRecordId, errorMessage) =>
+            this.repo.abortStepRecord(stepRecordId, errorMessage),
+          onLog: (level, message, stepRecordId) =>
+            this.repo.appendLog(job.id, level, message, stepRecordId),
+        },
+        controller.signal,
+      );
+    } finally {
+      stopHeartbeat();
+      stopSignal?.removeEventListener('abort', onStop);
+    }
+  }
+
+  // ADR-004 §3.1: chỉ release khi worker còn sở hữu job; job vừa bị hủy / REPLACE giữ nguyên
+  private async releaseJob(job: ExecutionRecord): Promise<void> {
+    const released = await this.queue.release(job.id, job.lockVersion);
+    if (released) {
+      await this.repo.appendLog(job.id, 'WARN', `${SHUTDOWN_MESSAGE} (lượt ${job.attempts})`);
+    }
   }
 
   // ADR-003 §3.3: gia hạn lease mỗi leaseMs/3; heartbeat trả false → abort runner

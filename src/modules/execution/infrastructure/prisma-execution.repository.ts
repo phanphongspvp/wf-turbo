@@ -285,8 +285,13 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     });
   }
 
-  createStepRecord(executionId: string, step: SnapshotStep, input: unknown): Promise<string> {
-    return stepWrites.createStepRecord(executionId, step, input);
+  createStepRecord(
+    executionId: string,
+    attempt: number,
+    step: SnapshotStep,
+    input: unknown,
+  ): Promise<string> {
+    return stepWrites.createStepRecord(executionId, attempt, step, input);
   }
 
   completeStepRecord(stepRecordId: string, output: unknown): Promise<void> {
