@@ -50,6 +50,11 @@ export interface ExecutionRepository {
     errorMessage?: string,
   ): Promise<boolean>;
   cancelActiveByWorkflow(workflowId: string): Promise<number>;
+  /**
+   * Gia hạn lease (ADR-003 §3.3): locked_at = NOW() nếu job vẫn RUNNING và lock_version khớp.
+   * false → job không còn thuộc worker này (bị hủy / REPLACE / reaper thu hồi).
+   */
+  heartbeat(executionId: string, lockVersion: number): Promise<boolean>;
   createStepRecord(executionId: string, step: SnapshotStep, input: unknown): Promise<string>;
   completeStepRecord(stepRecordId: string, output: unknown): Promise<void>;
   failStepRecord(stepRecordId: string, errorMessage: string): Promise<void>;
@@ -62,7 +67,14 @@ export interface ExecutionRepository {
 }
 
 export interface JobQueue {
+  /** Thời hạn lease của job đã claim (giống visibility timeout của SQS). */
+  readonly leaseMs: number;
   claimNextPendingJob(): Promise<ExecutionRecord | null>;
+  /**
+   * Reaper (ADR-003 §3.3): đánh FAILED các job RUNNING có heartbeat cuối cũ hơn leaseMs,
+   * cùng các bước RUNNING của chúng. Trả về các job đã thu hồi.
+   */
+  reapExpiredLeases(): Promise<Array<{ id: string; workflowId: string }>>;
 }
 
 export interface WorkflowDefinitionProvider {

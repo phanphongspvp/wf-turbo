@@ -25,11 +25,15 @@ interface ClaimedRow {
   created_at: Date;
 }
 
+const REAPED_MESSAGE = 'Worker mất kết nối (hết lease), job bị đánh dấu thất bại.';
+
 /**
  * V1 Postgres Job Queue (ADR-002):
  * Dùng Pessimistic Locking (FOR UPDATE SKIP LOCKED) để nhiều Worker lấy job không bị trùng.
  */
 export class PostgresJobQueue implements JobQueue {
+  constructor(readonly leaseMs = 30_000) {}
+
   async claimNextPendingJob(): Promise<ExecutionRecord | null> {
     return prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<ClaimedRow[]>`
@@ -76,6 +80,40 @@ export class PostgresJobQueue implements JobQueue {
         errorMessage: row.error_message,
         createdAt: row.created_at,
       };
+    });
+  }
+
+  async reapExpiredLeases(): Promise<Array<{ id: string; workflowId: string }>> {
+    return prisma.$transaction(async (tx) => {
+      // SKIP LOCKED: nhiều worker cùng quét không thu hồi trùng; tăng lock_version để
+      // worker "zombie" (còn sống nhưng mất lease) không ghi đè được kết quả
+      const reaped = await tx.$queryRaw<Array<{ id: string; workflow_id: string }>>`
+        WITH stuck AS (
+          SELECT id
+          FROM executions
+          WHERE status = 'RUNNING'
+            AND locked_at < NOW() - make_interval(secs => ${this.leaseMs / 1000})
+          FOR UPDATE SKIP LOCKED
+        )
+        UPDATE executions e
+        SET status = 'FAILED',
+            finished_at = NOW(),
+            locked_at = NULL,
+            lock_version = e.lock_version + 1,
+            error_message = ${REAPED_MESSAGE},
+            updated_at = NOW()
+        FROM stuck
+        WHERE e.id = stuck.id
+        RETURNING e.id, e.workflow_id;
+      `;
+      if (reaped.length === 0) return [];
+
+      const ids = reaped.map((r) => r.id);
+      await tx.executionStep.updateMany({
+        where: { executionId: { in: ids }, status: 'RUNNING' },
+        data: { status: 'FAILED', errorMessage: REAPED_MESSAGE, finishedAt: new Date() },
+      });
+      return reaped.map((r) => ({ id: r.id, workflowId: r.workflow_id }));
     });
   }
 }

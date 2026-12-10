@@ -128,20 +128,38 @@ export class ExecutionUseCases {
   }
 
   async processNextJob(): Promise<boolean> {
+    await this.reapExpiredLeases();
+
     const job = await this.queue.claimNextPendingJob();
     if (!job) {
       return false;
     }
 
-    const result = await this.runner.run(job.workflowSnapshot, {
-      onStepStart: (step, input) => this.repo.createStepRecord(job.id, step, input),
-      onStepSuccess: (stepRecordId, _step, output) =>
-        this.repo.completeStepRecord(stepRecordId, output),
-      onStepFailure: (stepRecordId, _step, errorMessage) =>
-        this.repo.failStepRecord(stepRecordId, errorMessage),
-      onLog: (level, message, stepRecordId) =>
-        this.repo.appendLog(job.id, level, message, stepRecordId),
-    });
+    const controller = new AbortController();
+    const stopHeartbeat = this.startHeartbeat(job, controller);
+    let result;
+    try {
+      result = await this.runner.run(
+        job.workflowSnapshot,
+        {
+          onStepStart: (step, input) => this.repo.createStepRecord(job.id, step, input),
+          onStepSuccess: (stepRecordId, _step, output) =>
+            this.repo.completeStepRecord(stepRecordId, output),
+          onStepFailure: (stepRecordId, _step, errorMessage) =>
+            this.repo.failStepRecord(stepRecordId, errorMessage),
+          onLog: (level, message, stepRecordId) =>
+            this.repo.appendLog(job.id, level, message, stepRecordId),
+        },
+        controller.signal,
+      );
+    } finally {
+      stopHeartbeat();
+    }
+
+    // Job không còn thuộc worker này (bị hủy / REPLACE / reaper thu hồi) → không ghi kết quả cuối
+    if (result.aborted) {
+      return true;
+    }
 
     const finalStatus = result.succeeded ? 'SUCCEEDED' : 'FAILED';
     const updated = await this.repo.markFinished(
@@ -160,5 +178,31 @@ export class ExecutionUseCases {
     }
 
     return true;
+  }
+
+  // ADR-003 §3.3: gia hạn lease mỗi leaseMs/3; heartbeat trả false → abort runner
+  private startHeartbeat(job: ExecutionRecord, controller: AbortController): () => void {
+    const timer = setInterval(() => {
+      this.repo.heartbeat(job.id, job.lockVersion).then(
+        (stillOwned) => {
+          if (!stillOwned) controller.abort();
+        },
+        // Lỗi DB tạm thời: bỏ qua; nếu kéo dài quá lease, reaper sẽ thu hồi job
+        () => undefined,
+      );
+    }, this.queue.leaseMs / 3);
+    return () => clearInterval(timer);
+  }
+
+  // Worker chết giữa chừng → job kẹt RUNNING; thu hồi trước mỗi lần claim
+  private async reapExpiredLeases(): Promise<void> {
+    const reaped = await this.queue.reapExpiredLeases();
+    for (const job of reaped) {
+      eventBus.emit('execution.failed', {
+        executionId: job.id,
+        workflowId: job.workflowId,
+        errorMessage: 'Worker mất kết nối (hết lease).',
+      });
+    }
   }
 }

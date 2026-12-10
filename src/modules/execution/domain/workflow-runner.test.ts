@@ -245,4 +245,53 @@ describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần 
     expect(canRetryExecution('PENDING')).toBe(false);
     expect(canRetryExecution('CANCELLED')).toBe(false);
   });
+
+  describe('Cooperative cancellation (ADR-003 §3.3)', () => {
+    const noHttp: RunnerHttpClient = {
+      async request() {
+        throw new Error('không được gọi');
+      },
+    };
+    const twoDelays: WorkflowSnapshot = {
+      workflowId: 'wf-abort',
+      name: 'Abort',
+      version: 1,
+      steps: [
+        { stepKey: 'long', type: 'delay', config: { durationMs: 60_000 }, nextStepKey: 'after' },
+        { stepKey: 'after', type: 'delay', config: { durationMs: 100 }, nextStepKey: null },
+      ],
+    };
+
+    it('signal abort giữa bước delay → dừng ngay, đóng bước đang chạy, không chạy bước sau', async () => {
+      const controller = new AbortController();
+      // Clock giả: sleep chỉ kết thúc khi bị abort (mô phỏng delay 60s bị cắt ngang)
+      const clock: RunnerClock = {
+        sleep: (_ms, signal) =>
+          new Promise((_resolve, reject) => {
+            signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+            controller.abort();
+          }),
+      };
+      const { hook, started, failed, logs } = createMemoryHook();
+
+      const result = await new WorkflowRunner(noHttp, clock).run(twoDelays, hook, controller.signal);
+
+      expect(result).toMatchObject({ succeeded: false, aborted: true });
+      expect(started).toEqual(['long']);
+      expect(failed).toEqual(['long']);
+      expect(logs).toEqual(['Bắt đầu bước "long" (delay)']);
+    });
+
+    it('signal đã abort trước khi chạy → không bắt đầu bước nào', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const clock: RunnerClock = { async sleep() {} };
+      const { hook, started } = createMemoryHook();
+
+      const result = await new WorkflowRunner(noHttp, clock).run(twoDelays, hook, controller.signal);
+
+      expect(result).toMatchObject({ succeeded: false, aborted: true });
+      expect(started).toEqual([]);
+    });
+  });
 });

@@ -7,6 +7,8 @@ export interface HttpRequestInput {
   headers?: Record<string, string>;
   body?: unknown;
   timeoutMs: number;
+  // ADR-003: hủy request đang bay khi execution bị hủy / mất lease
+  signal?: AbortSignal;
 }
 
 export interface HttpResponseOutput {
@@ -19,7 +21,8 @@ export interface RunnerHttpClient {
 }
 
 export interface RunnerClock {
-  sleep(ms: number): Promise<void>;
+  // Phải reject ngay khi signal bị abort để cắt ngang bước delay dài
+  sleep(ms: number, signal?: AbortSignal): Promise<void>;
 }
 
 export interface StepExecutionHook {
@@ -33,9 +36,13 @@ const MAX_STEPS_PER_RUN = 100;
 
 export interface RunResult {
   succeeded: boolean;
+  // true: dừng giữa chừng vì job không còn thuộc worker này → caller không được ghi kết quả cuối
+  aborted?: boolean;
   errorMessage?: string;
   outputs: Record<string, unknown>;
 }
+
+const ABORTED_MESSAGE = 'Bước bị dừng: Execution đã bị hủy hoặc worker mất lease.';
 
 interface StepOutcome {
   output: unknown;
@@ -50,24 +57,26 @@ export class WorkflowRunner {
   ) {}
 
   // Vòng điều phối: gọi hook theo thứ tự start → log → success/failure → log, rồi điều hướng sang bước kế tiếp
-  async run(snapshot: WorkflowSnapshot, hook: StepExecutionHook): Promise<RunResult> {
+  // signal: cooperative cancellation (ADR-003 §3.3), kiểm tra trước mỗi bước và truyền xuống HTTP/delay
+  async run(
+    snapshot: WorkflowSnapshot,
+    hook: StepExecutionHook,
+    signal?: AbortSignal,
+  ): Promise<RunResult> {
     const stepMap = new Map<string, SnapshotStep>(snapshot.steps.map((s) => [s.stepKey, s]));
     const outputs: Record<string, unknown> = {};
     let currentStep: SnapshotStep | undefined = snapshot.steps[0];
 
     for (let executedCount = 1; currentStep; executedCount++) {
       const step: SnapshotStep = currentStep;
-      if (executedCount > MAX_STEPS_PER_RUN) {
-        const msg = `Vượt quá giới hạn ${MAX_STEPS_PER_RUN} bước trong một lần chạy (nghi ngờ vòng lặp vô hạn).`;
-        await hook.onLog('ERROR', msg);
-        return { succeeded: false, errorMessage: msg, outputs };
-      }
+      const stopped = await this.checkBeforeStep(executedCount, hook, outputs, signal);
+      if (stopped) return stopped;
 
       const stepRecordId = await hook.onStepStart(step, step.config);
       await hook.onLog('INFO', `Bắt đầu bước "${step.stepKey}" (${step.type})`, stepRecordId);
 
       try {
-        const outcome = await this.executeStep(step, outputs);
+        const outcome = await this.executeStep(step, outputs, signal);
         outputs[step.stepKey] = outcome.output;
         await hook.onStepSuccess(stepRecordId, step, outcome.output);
         await hook.onLog('INFO', outcome.logMessage, stepRecordId);
@@ -80,6 +89,11 @@ export class WorkflowRunner {
           return { succeeded: false, errorMessage: msg, outputs };
         }
       } catch (err) {
+        if (signal?.aborted) {
+          // Chỉ đóng bước đang chạy dở của chính mình, không ghi log/kết quả execution
+          await hook.onStepFailure(stepRecordId, step, ABORTED_MESSAGE);
+          return { succeeded: false, aborted: true, errorMessage: ABORTED_MESSAGE, outputs };
+        }
         const errorMessage = err instanceof Error ? err.message : String(err);
         await hook.onStepFailure(stepRecordId, step, errorMessage);
         await hook.onLog('ERROR', `Bước "${step.stepKey}" thất bại: ${errorMessage}`, stepRecordId);
@@ -90,10 +104,29 @@ export class WorkflowRunner {
     return { succeeded: true, outputs };
   }
 
+  // Điều kiện dừng trước khi bắt đầu một bước: bị hủy / vượt giới hạn số bước
+  private async checkBeforeStep(
+    executedCount: number,
+    hook: StepExecutionHook,
+    outputs: Record<string, unknown>,
+    signal?: AbortSignal,
+  ): Promise<RunResult | null> {
+    if (signal?.aborted) {
+      return { succeeded: false, aborted: true, errorMessage: ABORTED_MESSAGE, outputs };
+    }
+    if (executedCount > MAX_STEPS_PER_RUN) {
+      const msg = `Vượt quá giới hạn ${MAX_STEPS_PER_RUN} bước trong một lần chạy (nghi ngờ vòng lặp vô hạn).`;
+      await hook.onLog('ERROR', msg);
+      return { succeeded: false, errorMessage: msg, outputs };
+    }
+    return null;
+  }
+
   // Thực thi nghiệp vụ của đúng một bước, không đụng tới hook
   private async executeStep(
     step: SnapshotStep,
     outputs: Record<string, unknown>,
+    signal?: AbortSignal,
   ): Promise<StepOutcome> {
     switch (step.type) {
       case 'http': {
@@ -103,6 +136,7 @@ export class WorkflowRunner {
           headers: step.config.headers,
           body: step.config.body,
           timeoutMs: step.config.timeoutMs ?? 5_000,
+          signal,
         });
         return { output: res, nextKey: step.nextStepKey, logMessage: `HTTP ${res.status} từ ${step.config.url}` };
       }
@@ -115,7 +149,7 @@ export class WorkflowRunner {
         };
       }
       case 'delay':
-        await this.clock.sleep(step.config.durationMs);
+        await this.clock.sleep(step.config.durationMs, signal);
         return {
           output: { delayedMs: step.config.durationMs },
           nextKey: step.nextStepKey,

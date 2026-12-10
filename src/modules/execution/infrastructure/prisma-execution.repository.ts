@@ -256,6 +256,15 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     return res.count === 1;
   }
 
+  async heartbeat(executionId: string, lockVersion: number): Promise<boolean> {
+    // Dùng NOW() của DB (không dùng giờ app) để cùng đồng hồ với điều kiện hết lease của reaper
+    const count = await prisma.$executeRaw`
+      UPDATE executions SET locked_at = NOW()
+      WHERE id = ${executionId}::uuid AND status = 'RUNNING' AND lock_version = ${lockVersion}
+    `;
+    return count === 1;
+  }
+
   async cancelActiveByWorkflow(workflowId: string): Promise<number> {
     const res = await prisma.execution.updateMany({
       where: {

@@ -11,7 +11,9 @@ export class FetchHttpClient implements RunnerHttpClient {
       method: input.method,
       headers: input.headers,
       body: input.body !== undefined ? JSON.stringify(input.body) : undefined,
-      signal: AbortSignal.timeout(input.timeoutMs),
+      signal: input.signal
+        ? AbortSignal.any([AbortSignal.timeout(input.timeoutMs), input.signal])
+        : AbortSignal.timeout(input.timeoutMs),
     });
 
     const contentType = res.headers.get('content-type') ?? '';
@@ -25,7 +27,21 @@ export class FetchHttpClient implements RunnerHttpClient {
 }
 
 export class SystemClock implements RunnerClock {
-  sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+  sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(signal.reason);
+        return;
+      }
+      const timer = setTimeout(resolve, ms);
+      signal?.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer);
+          reject(signal.reason);
+        },
+        { once: true },
+      );
+    });
   }
 }

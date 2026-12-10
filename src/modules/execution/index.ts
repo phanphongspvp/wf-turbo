@@ -8,7 +8,9 @@ import { PostgresJobQueue } from './infrastructure/postgres-job-queue.js';
 import { PrismaExecutionRepository } from './infrastructure/prisma-execution.repository.js';
 
 const executionRepo = new PrismaExecutionRepository();
-const jobQueue = new PostgresJobQueue();
+// ADR-003: lease 30s, heartbeat mỗi lease/3 = 10s
+const LEASE_MS = 30_000;
+const jobQueue = new PostgresJobQueue(LEASE_MS);
 const runner = new WorkflowRunner(new FetchHttpClient(), new SystemClock());
 
 export const executionUseCases = new ExecutionUseCases(

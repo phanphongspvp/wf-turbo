@@ -149,3 +149,13 @@ Giữa hai commit, hủy một execution `RUNNING` vẫn chỉ "trên giấy" nh
 2. Cần **resume** từ bước dở dang thay vì chạy lại từ đầu (Phase 4A).
 3. Cần giới hạn **N > 1** execution song song mỗi workflow, hoặc giới hạn theo user: partial unique index không biểu diễn được, phải chuyển sang bảng đếm slot hoặc advisory lock.
 4. Chuyển queue sang **Redis/BullMQ** (ADR-002 Revisit Trigger): lease/heartbeat chuyển sang cơ chế lock của BullMQ, còn policy vẫn giữ ở PostgreSQL.
+
+---
+
+## 6. Ghi chú triển khai (2026-12-10)
+
+Bổ sung khi triển khai §3.3, không thay đổi quyết định:
+
+1. **Runner đóng bước đang chạy dở khi bị dừng.** §3.3 ghi "không ghi thêm step/log"; khi triển khai, runner vẫn ghi **đúng một** cập nhật: đánh `FAILED` bước của chính nó đang chạy dở (lý do: "Bước bị dừng: Execution đã bị hủy hoặc worker mất lease."). Nếu không, execution bị hủy sẽ để lại một `execution_step` ở `RUNNING` vĩnh viễn (reaper chỉ dọn bước của execution nó thu hồi). Runner không ghi log và không gọi `markFinished`.
+2. **Thời hạn lease là cấu hình của queue**, không phải hằng số rời trong worker: `new PostgresJobQueue(LEASE_MS)` tại composition root `execution/index.ts` (`LEASE_MS = 30_000`); heartbeat chạy mỗi `leaseMs / 3` (= 10 giây). Giống *visibility timeout* là thuộc tính của queue SQS, và cho phép test dùng lease ngắn.
+3. Heartbeat và điều kiện hết lease đều dùng `NOW()` của PostgreSQL, tránh lệch đồng hồ giữa các máy chạy Worker.
