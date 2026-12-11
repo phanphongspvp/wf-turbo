@@ -23,8 +23,11 @@ src_rg() { rg -n --no-heading -g '*.ts' -g '!*.test.ts' "$@" src | cut -d: -f1,2
 
 # ---------- Các luật (số # khớp bảng đánh giá nợ kỹ thuật) ----------
 
-# #1 Gọi fetch thô, chưa qua lớp chống SSRF
-rule_ssrf_raw_fetch() { src_rg '\bfetch\('; }
+# #1 Gọi fetch thô, chưa qua lớp chống SSRF. fetch-http-client.ts là client an toàn đã review
+# (ADR-005: chặn IP nội bộ sau resolve DNS, giới hạn redirect/kích thước); vẫn bắt fetch ở file khác.
+rule_ssrf_raw_fetch() {
+  src_rg '\bfetch\(' | rg -v '^src/modules/execution/infrastructure/fetch-http-client\.ts:' || true
+}
 
 # #3 Ký JWT không có hạn (không có expiresIn ở đâu trong src)
 rule_jwt_no_expiry() {

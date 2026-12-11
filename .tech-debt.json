@@ -5,10 +5,8 @@
       "ref": "#1",
       "severity": "P0",
       "title": "Gọi fetch thô, chưa qua lớp chống SSRF",
-      "count": 1,
-      "locations": [
-        "src/modules/execution/infrastructure/fetch-http-client.ts:10"
-      ]
+      "count": 0,
+      "locations": []
     },
     "jwt-no-expiry": {
       "ref": "#3",

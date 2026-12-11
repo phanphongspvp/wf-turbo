@@ -3,7 +3,8 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FetchHttpClient } from './fetch-http-client.js';
 
-const client = new FetchHttpClient();
+// Server test chạy trên 127.0.0.1 → bật allowPrivateHosts cho phép loopback
+const client = new FetchHttpClient({ allowPrivateHosts: true });
 let server: Server;
 let baseUrl = '';
 
@@ -14,6 +15,17 @@ beforeAll(async () => {
     if (req.url === '/text') {
       res.setHeader('content-type', 'text/plain');
       res.end('hello');
+      return;
+    }
+    if (req.url === '/redirect-loop') {
+      res.statusCode = 302;
+      res.setHeader('location', '/redirect-loop');
+      res.end();
+      return;
+    }
+    if (req.url === '/big') {
+      res.setHeader('content-type', 'text/plain');
+      res.end('x'.repeat(1_100_000));
       return;
     }
     const chunks: Buffer[] = [];
@@ -65,5 +77,31 @@ describe('FetchHttpClient (HTTP thật trên localhost)', () => {
     await expect(
       client.request({ method: 'GET', url: `${baseUrl}/slow`, timeoutMs: 100 }),
     ).rejects.toThrow();
+  });
+
+  it('chặn SSRF tới loopback khi không bật allowPrivateHosts (ADR-005)', async () => {
+    const strict = new FetchHttpClient();
+    await expect(
+      strict.request({ method: 'GET', url: `${baseUrl}/json`, timeoutMs: 2_000 }),
+    ).rejects.toThrow(/SSRF/);
+  });
+
+  it('chặn scheme không phải http/https', async () => {
+    const strict = new FetchHttpClient();
+    await expect(
+      strict.request({ method: 'GET', url: 'file:///etc/passwd', timeoutMs: 1_000 }),
+    ).rejects.toThrow(/http\/https/);
+  });
+
+  it('giới hạn số lần redirect', async () => {
+    await expect(
+      client.request({ method: 'GET', url: `${baseUrl}/redirect-loop`, timeoutMs: 2_000 }),
+    ).rejects.toThrow(/redirect/);
+  });
+
+  it('giới hạn kích thước response (1 MiB)', async () => {
+    await expect(
+      client.request({ method: 'GET', url: `${baseUrl}/big`, timeoutMs: 2_000 }),
+    ).rejects.toThrow(/giới hạn/);
   });
 });
