@@ -17,6 +17,9 @@ describe('V1 End-to-End Integration Flow (Fastify + PostgreSQL + Worker)', () =>
       });
       const wfIds = wfs.map((w) => w.id);
       if (wfIds.length > 0) {
+        // #25: FK history là RESTRICT → dọn logs/steps trước executions
+        await prisma.executionLog.deleteMany({ where: { execution: { workflowId: { in: wfIds } } } });
+        await prisma.executionStep.deleteMany({ where: { execution: { workflowId: { in: wfIds } } } });
         await prisma.execution.deleteMany({ where: { workflowId: { in: wfIds } } });
         await prisma.schedule.deleteMany({ where: { workflowId: { in: wfIds } } });
         await prisma.workflow.deleteMany({ where: { id: { in: wfIds } } });

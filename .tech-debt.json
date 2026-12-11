@@ -107,11 +107,8 @@
       "ref": "#25",
       "severity": "P3",
       "title": "ON DELETE CASCADE vào dữ liệu lịch sử",
-      "count": 2,
-      "locations": [
-        "prisma/schema.prisma:128",
-        "prisma/schema.prisma:144"
-      ]
+      "count": 0,
+      "locations": []
     },
     "no-ci": {
       "ref": "#27",

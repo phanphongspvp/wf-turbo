@@ -85,6 +85,9 @@ describe('ADR-003 — Job lifecycle: lease, heartbeat, reaper, cancel', () => {
   });
 
   afterAll(async () => {
+    // #25: FK history là RESTRICT → dọn logs/steps trước executions
+    await prisma.executionLog.deleteMany({ where: { execution: { workflowId } } });
+    await prisma.executionStep.deleteMany({ where: { execution: { workflowId } } });
     await prisma.execution.deleteMany({ where: { workflowId } });
     await prisma.workflow.deleteMany({ where: { id: workflowId } });
     await prisma.user.deleteMany({ where: { id: userId } });

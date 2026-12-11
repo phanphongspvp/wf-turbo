@@ -44,6 +44,9 @@ describe('Execution step writes (PostgreSQL)', () => {
   });
 
   afterAll(async () => {
+    // #25: FK history là RESTRICT → dọn logs/steps trước executions
+    await prisma.executionLog.deleteMany({ where: { execution: { workflowId } } });
+    await prisma.executionStep.deleteMany({ where: { execution: { workflowId } } });
     await prisma.execution.deleteMany({ where: { workflowId } });
     await prisma.workflow.delete({ where: { id: workflowId } });
     await prisma.user.delete({ where: { id: userId } });

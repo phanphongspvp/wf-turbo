@@ -125,7 +125,8 @@ model ExecutionStep {
   startedAt    DateTime? @map("started_at") @db.Timestamptz()
   finishedAt   DateTime? @map("finished_at") @db.Timestamptz()
 
-  execution Execution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  // AGENTS.md §3.2: không cascade vào dữ liệu lịch sử
+  execution Execution      @relation(fields: [executionId], references: [id], onDelete: Restrict)
   logs      ExecutionLog[]
 
   @@index([executionId, startedAt(sort: Asc)], map: "idx_execution_steps_exec")
@@ -141,7 +142,8 @@ model ExecutionLog {
   metadata        Json?    @db.JsonB
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz()
 
-  execution     Execution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  // AGENTS.md §3.2: không cascade vào dữ liệu lịch sử
+  execution     Execution      @relation(fields: [executionId], references: [id], onDelete: Restrict)
   executionStep ExecutionStep? @relation(fields: [executionStepId], references: [id], onDelete: SetNull)
 
   @@index([executionId, id(sort: Asc)], map: "idx_execution_logs_exec_id")

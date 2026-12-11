@@ -77,6 +77,9 @@ describe('ADR-003 — Concurrency Policy & Cancel', () => {
     const wfIds = (
       await prisma.workflow.findMany({ where: { userId: { in: userIds } }, select: { id: true } })
     ).map((w) => w.id);
+    // #25: FK history là RESTRICT → dọn logs/steps trước executions
+    await prisma.executionLog.deleteMany({ where: { execution: { workflowId: { in: wfIds } } } });
+    await prisma.executionStep.deleteMany({ where: { execution: { workflowId: { in: wfIds } } } });
     await prisma.execution.deleteMany({ where: { workflowId: { in: wfIds } } });
     await prisma.workflow.deleteMany({ where: { id: { in: wfIds } } });
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
