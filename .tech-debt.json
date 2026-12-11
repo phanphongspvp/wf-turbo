@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "rules": {
+    "ssrf-raw-fetch": {
+      "ref": "#1",
+      "severity": "P0",
+      "title": "Gọi fetch thô, chưa qua lớp chống SSRF",
+      "count": 1,
+      "locations": [
+        "src/modules/execution/infrastructure/fetch-http-client.ts:10"
+      ]
+    },
+    "jwt-no-expiry": {
+      "ref": "#3",
+      "severity": "P0",
+      "title": "Ký JWT không có hạn (expiresIn)",
+      "count": 2,
+      "locations": [
+        "src/modules/auth/auth.routes.ts:16",
+        "src/modules/auth/auth.routes.ts:9"
+      ]
+    },
+    "env-fallback-no-validation": {
+      "ref": "#4",
+      "severity": "P0",
+      "title": "Đọc process.env kèm giá trị mặc định, không validate",
+      "count": 4,
+      "locations": [
+        "src/shared/config/env.ts:2",
+        "src/shared/config/env.ts:3",
+        "src/shared/config/env.ts:4",
+        "src/shared/config/env.ts:5"
+      ]
+    },
+    "step-write-no-status-guard": {
+      "ref": "#7",
+      "severity": "P1",
+      "title": "Ghi execution_steps không chặn theo status",
+      "count": 2,
+      "locations": [
+        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:43",
+        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:66"
+      ]
+    },
+    "in-process-event-emit": {
+      "ref": "#9",
+      "severity": "P1",
+      "title": "Phát event in-process, không outbox",
+      "count": 3,
+      "locations": [
+        "src/modules/execution/application/execution.use-cases.ts:158",
+        "src/modules/execution/application/execution.use-cases.ts:224",
+        "src/modules/workflow/workflow.service.ts:192"
+      ]
+    },
+    "swallowed-error": {
+      "ref": "#12",
+      "severity": "P1",
+      "title": "Nuốt lỗi im lặng",
+      "count": 1,
+      "locations": [
+        "src/modules/execution/application/execution.use-cases.ts:214"
+      ]
+    },
+    "api-no-graceful-shutdown": {
+      "ref": "#13",
+      "severity": "P1",
+      "title": "API không xử lý SIGTERM",
+      "count": 1,
+      "locations": [
+        "src/entrypoints/api.ts:1"
+      ]
+    },
+    "no-rate-limit": {
+      "ref": "#14",
+      "severity": "P1",
+      "title": "Không có rate limit",
+      "count": 1,
+      "locations": [
+        "package.json:1"
+      ]
+    },
+    "cross-module-table-access": {
+      "ref": "#15",
+      "severity": "P2",
+      "title": "Module truy cập bảng của module khác",
+      "count": 1,
+      "locations": [
+        "src/modules/workflow/workflow.service.ts:185"
+      ]
+    },
+    "http-bypass-port": {
+      "ref": "#16",
+      "severity": "P2",
+      "title": "Tầng HTTP gọi thẳng service module khác",
+      "count": 3,
+      "locations": [
+        "src/modules/execution/http/execution.routes.ts:107",
+        "src/modules/execution/http/execution.routes.ts:79",
+        "src/modules/execution/http/execution.routes.ts:96"
+      ]
+    },
+    "unsafe-type-cast": {
+      "ref": "#17",
+      "severity": "P2",
+      "title": "Ép kiểu bằng as",
+      "count": 17,
+      "locations": [
+        "src/modules/execution/domain/condition-evaluator.ts:13",
+        "src/modules/execution/infrastructure/postgres-job-queue.ts:71",
+        "src/modules/execution/infrastructure/postgres-job-queue.ts:72",
+        "src/modules/execution/infrastructure/postgres-job-queue.ts:73",
+        "src/modules/execution/infrastructure/postgres-job-queue.ts:74",
+        "src/modules/execution/infrastructure/prisma-execution.repository.ts:24",
+        "src/modules/execution/infrastructure/prisma-execution.repository.ts:25",
+        "src/modules/execution/infrastructure/prisma-execution.repository.ts:26",
+        "src/modules/execution/infrastructure/prisma-execution.repository.ts:27",
+        "src/modules/execution/infrastructure/prisma-execution.repository.ts:51",
+        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:34",
+        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:47",
+        "src/modules/workflow/workflow.service.ts:138",
+        "src/modules/workflow/workflow.service.ts:24",
+        "src/modules/workflow/workflow.service.ts:35",
+        "src/modules/workflow/workflow.service.ts:45",
+        "src/modules/workflow/workflow.service.ts:64"
+      ]
+    },
+    "unused-export": {
+      "ref": "#19",
+      "severity": "P2",
+      "title": "Export không được dùng (dead code)",
+      "count": 7,
+      "locations": [
+        "src/modules/auth/auth.service.ts:13",
+        "src/modules/execution/domain/condition-evaluator.ts:6",
+        "src/modules/execution/domain/execution-state.ts:11",
+        "src/modules/workflow/workflow.schema.ts:50",
+        "src/modules/workflow/workflow.service.ts:72",
+        "src/shared/errors/app-error.ts:30",
+        "src/shared/events/event-bus.ts:5"
+      ]
+    },
+    "silent-limit-clamp": {
+      "ref": "#20",
+      "severity": "P2",
+      "title": "Âm thầm kẹp limit thay vì trả 400",
+      "count": 3,
+      "locations": [
+        "src/modules/execution/infrastructure/prisma-execution.repository.ts:189",
+        "src/modules/execution/infrastructure/prisma-execution.repository.ts:233",
+        "src/modules/workflow/workflow.service.ts:95"
+      ]
+    },
+    "direct-run-hack": {
+      "ref": "#22",
+      "severity": "P2",
+      "title": "Hack isDirectRun trong entrypoint",
+      "count": 1,
+      "locations": [
+        "src/entrypoints/api.ts:97"
+      ]
+    },
+    "history-cascade": {
+      "ref": "#25",
+      "severity": "P3",
+      "title": "ON DELETE CASCADE vào dữ liệu lịch sử",
+      "count": 2,
+      "locations": [
+        "prisma/schema.prisma:128",
+        "prisma/schema.prisma:144"
+      ]
+    },
+    "no-ci": {
+      "ref": "#27",
+      "severity": "P3",
+      "title": "Không có CI",
+      "count": 1,
+      "locations": [
+        ".gitlab-ci.yml:0"
+      ]
+    },
+    "untested-source": {
+      "ref": "#28",
+      "severity": "P3",
+      "title": "File nghiệp vụ không có test import trực tiếp",
+      "count": 5,
+      "locations": [
+        "src/modules/auth/auth.middleware.ts:1",
+        "src/modules/auth/auth.schema.ts:1",
+        "src/modules/auth/auth.service.ts:1",
+        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:1",
+        "src/modules/workflow/workflow.service.ts:1"
+      ]
+    },
+    "no-production-start": {
+      "ref": "#29",
+      "severity": "P3",
+      "title": "Không có lệnh start production",
+      "count": 1,
+      "locations": [
+        "package.json:1"
+      ]
+    }
+  },
+  "manual": [
+    {
+      "ref": "#2",
+      "severity": "P0",
+      "title": "@fastify/jwt 9 kéo fast-jwt có lỗ hổng critical (kiểm bằng npm audit)"
+    },
+    {
+      "ref": "#5",
+      "severity": "P0",
+      "title": "Header/secret của bước HTTP lưu plaintext và trả về qua GET /executions/:id"
+    },
+    {
+      "ref": "#6",
+      "severity": "P0",
+      "title": "Bước HTTP trả 4xx/5xx vẫn tính SUCCEEDED"
+    },
+    {
+      "ref": "#8",
+      "severity": "P1",
+      "title": "max_attempts không được kiểm tra, next_retry_at không được set"
+    },
+    {
+      "ref": "#10",
+      "severity": "P1",
+      "title": "Update workflow bị lost update, check tồn tại nằm ngoài transaction"
+    },
+    {
+      "ref": "#11",
+      "severity": "P1",
+      "title": "Tra Idempotency-Key trước khi kiểm tra quyền sở hữu"
+    },
+    {
+      "ref": "#18",
+      "severity": "P2",
+      "title": "API trả model Prisma thô (lộ deletedAt, lockVersion...)"
+    },
+    {
+      "ref": "#21",
+      "severity": "P2",
+      "title": "Validate đồ thị chỉ chặn self-loop, không chặn vòng A→B→A"
+    },
+    {
+      "ref": "#23",
+      "severity": "P3",
+      "title": "Cột status/type/policy VARCHAR không có CHECK constraint"
+    },
+    {
+      "ref": "#24",
+      "severity": "P3",
+      "title": "Index trùng idx_workflows_user_created và idx_workflows_user_active"
+    },
+    {
+      "ref": "#26",
+      "severity": "P3",
+      "title": "Reaper chạy ở mọi vòng poll của mọi worker"
+    }
+  ]
+}

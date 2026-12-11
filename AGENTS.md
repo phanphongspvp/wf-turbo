@@ -21,7 +21,7 @@ description: Bối cảnh dự án, nguyên tắc mentor và các quy tắc bắ
 - **Runtime:** Node.js (ESM, TypeScript strict) + Fastify 5 + Zod + Prisma 6 + PostgreSQL 16 + Vitest.
 - **Lệnh bắt buộc chạy sau mỗi thay đổi code:**
   - `npm run build` — kiểm tra TypeScript (`tsc --noEmit`)
-  - `npm run lint` — kiểm tra oxlint (bao gồm rule ranh giới module & Clean Architecture); `npm run debt:check` — không được tăng số warning so với `.oxlint-baseline`
+  - `npm run lint` — kiểm tra oxlint (bao gồm rule ranh giới module & Clean Architecture); `npm run debt:check` — không được tăng số warning so với `.oxlint-baseline`; `npm run techdebt:check` — không được tăng số vi phạm của bất kỳ luật nào trong `.tech-debt.json` (`npm run techdebt:report` để xem vị trí)
   - `npm test` — chạy toàn bộ unit & integration tests
 
 ---

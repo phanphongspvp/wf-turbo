@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 ZERO_SHA="0000000000000000000000000000000000000000"
-CODE_PATHS=(src prisma scripts package.json package-lock.json tsconfig.json vitest.config.ts .oxlintrc.json .oxlint-baseline)
+CODE_PATHS=(src prisma scripts package.json package-lock.json tsconfig.json vitest.config.ts .oxlintrc.json .oxlint-baseline .tech-debt.json)
 
 # 1. Có commit nào đụng code không? (stdin: <local ref> <local sha> <remote ref> <remote sha>)
 run_checks=false
@@ -44,8 +44,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 start=$(date +%s)
 
-names=(oxlint tsc vitest)
+names=(oxlint tech-debt tsc vitest)
 scripts/debt-check.sh >"$tmp/oxlint.log" 2>&1 & pids=($!)
+scripts/tech-debt-check.sh >"$tmp/tech-debt.log" 2>&1 & pids+=($!)
 node_modules/.bin/tsc --noEmit >"$tmp/tsc.log" 2>&1 & pids+=($!)
 LOG_LEVEL=silent node_modules/.bin/vitest run >"$tmp/vitest.log" 2>&1 & pids+=($!)
 

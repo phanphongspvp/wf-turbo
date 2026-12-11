@@ -15,7 +15,9 @@
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset --force",
     "debt:check": "scripts/debt-check.sh",
-    "prepare": "husky"
+    "prepare": "husky",
+    "techdebt:check": "scripts/tech-debt-check.sh",
+    "techdebt:report": "scripts/tech-debt-check.sh --report"
   },
   "dependencies": {
     "@fastify/jwt": "^9.1.0",
