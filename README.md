@@ -59,6 +59,12 @@ npm run dev:api
 npm run dev:worker
 ```
 
+**Reset toàn bộ DB dev** (xóa sạch dữ liệu rồi chạy lại mọi migration; chỉ dùng cho DB dev, không bao giờ chạy trên production):
+
+```bash
+npm run db:reset
+```
+
 ---
 
 ## Lệnh kiểm tra chất lượng
