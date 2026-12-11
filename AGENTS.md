@@ -44,3 +44,26 @@ description: Bối cảnh dự án, nguyên tắc mentor và các quy tắc bắ
    - Mọi lỗi trả về khuôn `{ error: { code, message, details?, requestId } }`.
    - Lỗi `5xx` tuyệt đối không lộ stack trace hay lỗi DB thô ra client.
    - Tác vụ bất đồng bộ (`POST /api/v1/workflows/:id/executions`) luôn trả `202 Accepted` với `status: "PENDING"`.
+
+---
+
+## 4. Quy trình làm việc (Skills)
+
+Chuyển thể từ [obra/superpowers](https://github.com/obra/superpowers). Skill nằm ở `.agents/skills/<tên>/SKILL.md` và dùng chung cho mọi agent:
+- **opencode** tự động tìm thấy skill trong `.agents/skills/`.
+- **Claude Code** đọc qua symlink `.claude/skills` → `.agents/skills`.
+- **Agent không có cơ chế skill** (hoặc chưa tìm thấy skill): khi gặp tình huống trong bảng dưới, phải **đọc file SKILL.md tương ứng rồi làm theo**.
+
+**Quy tắc:** chỉ cần có ~1% khả năng một skill áp dụng thì phải mở skill đó ra đọc **trước** khi hành động, kể cả trước khi hỏi lại. Khi bắt đầu dùng, nói rõ "Dùng skill <tên> để <mục đích>". Skill quy trình (brainstorming, systematic-debugging) được áp dụng trước. Hướng dẫn trong AGENTS.md và yêu cầu trực tiếp của developer luôn được ưu tiên hơn skill.
+
+| Tình huống | Skill |
+|---|---|
+| Tính năng mới, đổi hành vi, bắt đầu bài roadmap | `.agents/skills/brainstorming/SKILL.md` → design hoặc ADR được duyệt |
+| Đã có design hoặc ADR được duyệt, việc nhiều bước | `.agents/skills/writing-plans/SKILL.md` → `docs/plans/` |
+| Thực thi plan đã duyệt | `.agents/skills/executing-plans/SKILL.md` |
+| Viết code production (feature hoặc bugfix) | `.agents/skills/test-driven-development/SKILL.md` |
+| Bug, test fail, hành vi bất thường | `.agents/skills/systematic-debugging/SKILL.md` |
+| Sắp nói "xong", sắp commit hoặc chuyển task | `.agents/skills/verification-before-completion/SKILL.md` |
+| Xong plan hoặc tính năng lớn; khi nhận góp ý review | `.agents/skills/requesting-code-review/SKILL.md` |
+
+Luồng chuẩn: **brainstorming → writing-plans → executing-plans (TDD trong từng task) → verification → code review**. Commit thẳng lên `main` (không dùng feature branch hay worktree).
