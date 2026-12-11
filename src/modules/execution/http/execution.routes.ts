@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getAuthUser, requireAuth } from '../../auth/index.js';
 import type { ExecutionUseCases } from '../application/execution.use-cases.js';
 import type { ExecutionRecord } from '../domain/execution-types.js';
+import { toExecutionDetail, toExecutionSummary } from './execution.response.js';
 
 const idParamSchema = z.object({ id: z.string().uuid('ID không hợp lệ') });
 const idempotencyHeaderSchema = z.string().uuid('Idempotency-Key phải là UUID hợp lệ').optional();
@@ -82,13 +83,16 @@ function registerQueryRoutes(app: FastifyInstance, useCases: ExecutionUseCases):
       status,
     });
 
-    return reply.status(200).send(page);
+    return reply.status(200).send({
+      data: page.data.map(toExecutionSummary),
+      pagination: page.pagination,
+    });
   });
 
   app.get('/executions/:id', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
     const execution = await useCases.getExecutionForUser(id, getAuthUser(request).sub);
-    return reply.status(200).send(execution);
+    return reply.status(200).send(toExecutionDetail(execution));
   });
 
   app.get('/executions/:id/logs', async (request, reply) => {

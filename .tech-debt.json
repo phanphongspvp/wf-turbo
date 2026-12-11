@@ -161,7 +161,7 @@
     {
       "ref": "#5",
       "severity": "P0",
-      "title": "Header/secret của bước HTTP lưu plaintext và trả về qua GET /executions/:id"
+      "title": "Header/secret bước HTTP lưu plaintext trong DB (đã redact khi trả API; cần secret storage — ADR)"
     },
     {
       "ref": "#6",
@@ -172,11 +172,6 @@
       "ref": "#8",
       "severity": "P1",
       "title": "max_attempts không được kiểm tra, next_retry_at không được set"
-    },
-    {
-      "ref": "#18",
-      "severity": "P2",
-      "title": "API trả model Prisma thô (lộ deletedAt, lockVersion...)"
     }
   ]
 }

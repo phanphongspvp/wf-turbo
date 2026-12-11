@@ -56,3 +56,68 @@ export interface WorkflowDefinitionDTO {
   concurrencyPolicy: ConcurrencyPolicy;
   steps: WorkflowStepDTO[];
 }
+
+// Response cho API: chỉ trường công khai, không lộ userId/deletedAt/model Prisma thô (#18)
+export interface WorkflowStepResponse {
+  stepKey: string;
+  type: string;
+  config: unknown;
+  nextStepKey: string | null;
+  onTrueStepKey: string | null;
+  onFalseStepKey: string | null;
+  position: number;
+}
+
+export interface WorkflowResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  version: number;
+  isActive: boolean;
+  concurrencyPolicy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  steps: WorkflowStepResponse[];
+}
+
+interface WorkflowRowForResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  version: number;
+  isActive: boolean;
+  concurrencyPolicy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  steps: Array<{
+    stepKey: string;
+    type: string;
+    config: unknown;
+    nextStepKey: string | null;
+    onTrueStepKey: string | null;
+    onFalseStepKey: string | null;
+    position: number;
+  }>;
+}
+
+export function toWorkflowResponse(row: WorkflowRowForResponse): WorkflowResponse {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    version: row.version,
+    isActive: row.isActive,
+    concurrencyPolicy: row.concurrencyPolicy,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    steps: row.steps.map((step) => ({
+      stepKey: step.stepKey,
+      type: step.type,
+      config: step.config,
+      nextStepKey: step.nextStepKey,
+      onTrueStepKey: step.onTrueStepKey,
+      onFalseStepKey: step.onFalseStepKey,
+      position: step.position,
+    })),
+  };
+}
