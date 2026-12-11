@@ -1,9 +1,27 @@
 import { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { toInputJson } from '../../shared/db/json.js';
 import { prisma } from '../../shared/db/prisma.js';
 import { ConflictError, NotFoundError } from '../../shared/errors/app-error.js';
 import { eventBus } from '../../shared/events/event-bus.js';
-import type { ConcurrencyPolicy, WorkflowDefinitionDTO, WorkflowStepDTO } from './workflow.dto.js';
+import type { WorkflowDefinitionDTO, WorkflowStepDTO } from './workflow.dto.js';
 import type { WorkflowInput } from './workflow.schema.js';
+
+// Validate config đọc từ DB thay vì ép kiểu `as` (#17)
+const httpConfigSchema = z.object({
+  method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']),
+  url: z.string(),
+  headers: z.record(z.string()).optional(),
+  body: z.unknown().optional(),
+  timeoutMs: z.number().optional(),
+});
+const conditionConfigSchema = z.object({
+  field: z.string(),
+  operator: z.enum(['eq', 'neq', 'gt', 'lt', 'contains']),
+  value: z.union([z.string(), z.number(), z.boolean()]),
+});
+const delayConfigSchema = z.object({ durationMs: z.number() });
+const concurrencyPolicySchema = z.enum(['ALLOW', 'FORBID', 'REPLACE']);
 
 function mapStepsToDto(
   steps: Array<{
@@ -21,7 +39,7 @@ function mapStepsToDto(
       return {
         stepKey: s.stepKey,
         type: 'condition',
-        config: s.config as WorkflowStepDTO['config'] & { field: string; operator: 'eq' | 'neq' | 'gt' | 'lt' | 'contains'; value: string | number | boolean },
+        config: conditionConfigSchema.parse(s.config),
         nextStepKey: null,
         onTrueStepKey: s.onTrueStepKey,
         onFalseStepKey: s.onFalseStepKey,
@@ -32,7 +50,7 @@ function mapStepsToDto(
       return {
         stepKey: s.stepKey,
         type: 'delay',
-        config: s.config as { durationMs: number },
+        config: delayConfigSchema.parse(s.config),
         nextStepKey: s.nextStepKey,
         onTrueStepKey: null,
         onFalseStepKey: null,
@@ -42,13 +60,7 @@ function mapStepsToDto(
     return {
       stepKey: s.stepKey,
       type: 'http',
-      config: s.config as {
-        method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-        url: string;
-        headers?: Record<string, string>;
-        body?: unknown;
-        timeoutMs?: number;
-      },
+      config: httpConfigSchema.parse(s.config),
       nextStepKey: s.nextStepKey,
       onTrueStepKey: null,
       onFalseStepKey: null,
@@ -61,7 +73,7 @@ function buildStepCreateData(steps: WorkflowInput['steps']) {
   return steps.map((step, index) => ({
     stepKey: step.stepKey,
     type: step.type,
-    config: step.config as Prisma.InputJsonValue,
+    config: toInputJson(step.config),
     nextStepKey: step.type === 'condition' ? null : step.nextStepKey,
     onTrueStepKey: step.type === 'condition' ? step.onTrueStepKey : null,
     onFalseStepKey: step.type === 'condition' ? step.onFalseStepKey : null,
@@ -146,7 +158,7 @@ class WorkflowService {
       name: wf.name,
       version: wf.version,
       isActive: wf.isActive,
-      concurrencyPolicy: wf.concurrencyPolicy as ConcurrencyPolicy,
+      concurrencyPolicy: concurrencyPolicySchema.parse(wf.concurrencyPolicy),
       steps: mapStepsToDto(wf.steps),
     };
   }

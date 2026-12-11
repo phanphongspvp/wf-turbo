@@ -39,7 +39,7 @@
       "locations": [
         "src/modules/execution/application/execution.use-cases.ts:212",
         "src/modules/execution/application/execution.use-cases.ts:287",
-        "src/modules/workflow/workflow.service.ts:219"
+        "src/modules/workflow/workflow.service.ts:231"
       ]
     },
     "swallowed-error": {
@@ -81,26 +81,8 @@
       "ref": "#17",
       "severity": "P2",
       "title": "Ép kiểu bằng as",
-      "count": 17,
-      "locations": [
-        "src/modules/execution/domain/condition-evaluator.ts:13",
-        "src/modules/execution/infrastructure/postgres-job-queue.ts:71",
-        "src/modules/execution/infrastructure/postgres-job-queue.ts:72",
-        "src/modules/execution/infrastructure/postgres-job-queue.ts:73",
-        "src/modules/execution/infrastructure/postgres-job-queue.ts:74",
-        "src/modules/execution/infrastructure/prisma-execution.repository.ts:24",
-        "src/modules/execution/infrastructure/prisma-execution.repository.ts:25",
-        "src/modules/execution/infrastructure/prisma-execution.repository.ts:26",
-        "src/modules/execution/infrastructure/prisma-execution.repository.ts:27",
-        "src/modules/execution/infrastructure/prisma-execution.repository.ts:51",
-        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:34",
-        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:48",
-        "src/modules/workflow/workflow.service.ts:149",
-        "src/modules/workflow/workflow.service.ts:24",
-        "src/modules/workflow/workflow.service.ts:35",
-        "src/modules/workflow/workflow.service.ts:45",
-        "src/modules/workflow/workflow.service.ts:64"
-      ]
+      "count": 0,
+      "locations": []
     },
     "unused-export": {
       "ref": "#19",

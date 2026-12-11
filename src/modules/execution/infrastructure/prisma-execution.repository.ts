@@ -1,4 +1,5 @@
-import { Prisma, type Execution } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import { toInputJson } from '../../../shared/db/json.js';
 import { prisma } from '../../../shared/db/prisma.js';
 import { AppError, ValidationError } from '../../../shared/errors/app-error.js';
 import type {
@@ -11,29 +12,9 @@ import type {
   ExecutionRecord,
   ExecutionStatus,
   SnapshotStep,
-  TriggerType,
-  WorkflowSnapshot,
 } from '../domain/execution-types.js';
+import { toExecutionRecord } from './execution.mapper.js';
 import * as stepWrites from './prisma-execution-step.writes.js';
-
-function toExecutionRecord(row: Execution): ExecutionRecord {
-  return {
-    id: row.id,
-    workflowId: row.workflowId,
-    workflowVersion: row.workflowVersion,
-    triggerType: row.triggerType as TriggerType,
-    status: row.status as ExecutionStatus,
-    workflowSnapshot: row.workflowSnapshot as unknown as WorkflowSnapshot,
-    concurrencyPolicy: row.concurrencyPolicy as ConcurrencyPolicy,
-    attempts: row.attempts,
-    maxAttempts: row.maxAttempts,
-    lockVersion: row.lockVersion,
-    startedAt: row.startedAt,
-    finishedAt: row.finishedAt,
-    errorMessage: row.errorMessage,
-    createdAt: row.createdAt,
-  };
-}
 
 const ACTIVE_STATUSES: ExecutionStatus[] = ['PENDING', 'RUNNING'];
 // Các policy nằm trong partial unique index uq_executions_active_per_workflow (ADR-003)
@@ -48,7 +29,7 @@ function toCreateData(params: CreateExecutionParams): Prisma.ExecutionUncheckedC
   return {
     workflowId: params.workflowId,
     workflowVersion: params.workflowVersion,
-    workflowSnapshot: params.workflowSnapshot as unknown as Prisma.InputJsonValue,
+    workflowSnapshot: toInputJson(params.workflowSnapshot),
     triggerType: params.triggerType,
     concurrencyPolicy: params.concurrencyPolicy,
     idempotencyKey: params.idempotencyKey ?? null,
@@ -292,11 +273,11 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     step: SnapshotStep,
     input: unknown,
   ): Promise<string> {
-    return stepWrites.createStepRecord(executionId, attempt, step, input);
+    return stepWrites.createStepRecord(executionId, attempt, step, toInputJson(input));
   }
 
   completeStepRecord(stepRecordId: string, output: unknown): Promise<void> {
-    return stepWrites.completeStepRecord(stepRecordId, output);
+    return stepWrites.completeStepRecord(stepRecordId, toInputJson(output));
   }
 
   failStepRecord(stepRecordId: string, errorMessage: string): Promise<void> {

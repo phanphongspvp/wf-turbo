@@ -22,7 +22,7 @@ export async function createStepRecord(
   executionId: string,
   attempt: number,
   step: SnapshotStep,
-  input: unknown,
+  input: Prisma.InputJsonValue,
 ): Promise<string> {
   const row = await prisma.executionStep.create({
     data: {
@@ -31,7 +31,7 @@ export async function createStepRecord(
       stepKey: step.stepKey,
       stepType: step.type,
       status: 'RUNNING',
-      input: input as Prisma.InputJsonValue,
+      input,
       startedAt: new Date(),
     },
     select: { id: true },
@@ -40,12 +40,15 @@ export async function createStepRecord(
 }
 
 // status = 'RUNNING': không ghi đè bước mà API hủy / reaper đã đóng trước đó
-export async function completeStepRecord(stepRecordId: string, output: unknown): Promise<void> {
+export async function completeStepRecord(
+  stepRecordId: string,
+  output: Prisma.InputJsonValue,
+): Promise<void> {
   await prisma.executionStep.updateMany({
     where: { id: stepRecordId, status: 'RUNNING' },
     data: {
       status: 'SUCCEEDED',
-      output: output as Prisma.InputJsonValue,
+      output,
       finishedAt: new Date(),
     },
   });

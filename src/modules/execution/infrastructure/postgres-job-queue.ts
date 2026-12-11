@@ -1,29 +1,7 @@
 import { prisma } from '../../../shared/db/prisma.js';
 import type { JobQueue } from '../application/ports.js';
-import type {
-  ConcurrencyPolicy,
-  ExecutionRecord,
-  ExecutionStatus,
-  TriggerType,
-  WorkflowSnapshot,
-} from '../domain/execution-types.js';
-
-interface ClaimedRow {
-  id: string;
-  workflow_id: string;
-  workflow_version: number;
-  trigger_type: string;
-  status: string;
-  workflow_snapshot: unknown;
-  concurrency_policy: string;
-  attempts: number;
-  max_attempts: number;
-  lock_version: number;
-  started_at: Date | null;
-  finished_at: Date | null;
-  error_message: string | null;
-  created_at: Date;
-}
+import type { ExecutionRecord } from '../domain/execution-types.js';
+import { toExecutionRecordFromRaw, type RawExecutionRow } from './execution.mapper.js';
 
 const REAPED_MESSAGE = 'Worker mất kết nối (hết lease), job bị đánh dấu thất bại.';
 
@@ -36,7 +14,7 @@ export class PostgresJobQueue implements JobQueue {
 
   async claimNextPendingJob(): Promise<ExecutionRecord | null> {
     return prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<ClaimedRow[]>`
+      const rows = await tx.$queryRaw<RawExecutionRow[]>`
         WITH next_job AS (
           SELECT id
           FROM executions
@@ -64,22 +42,7 @@ export class PostgresJobQueue implements JobQueue {
       const row = rows[0];
       if (!row) return null;
 
-      return {
-        id: row.id,
-        workflowId: row.workflow_id,
-        workflowVersion: row.workflow_version,
-        triggerType: row.trigger_type as TriggerType,
-        status: row.status as ExecutionStatus,
-        workflowSnapshot: row.workflow_snapshot as WorkflowSnapshot,
-        concurrencyPolicy: row.concurrency_policy as ConcurrencyPolicy,
-        attempts: row.attempts,
-        maxAttempts: row.max_attempts,
-        lockVersion: row.lock_version,
-        startedAt: row.started_at,
-        finishedAt: row.finished_at,
-        errorMessage: row.error_message,
-        createdAt: row.created_at,
-      };
+      return toExecutionRecordFromRaw(row);
     });
   }
 

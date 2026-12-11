@@ -3,14 +3,18 @@ import type { SnapshotConditionStep } from './execution-types.js';
 /**
  * Tra giá trị lồng nhau theo đường dẫn dot-notation, ví dụ: "steps.check_http.status"
  */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 function resolvePath(context: Record<string, unknown>, path: string): unknown {
   const parts = path.split('.');
   let current: unknown = context;
   for (const part of parts) {
-    if (current === null || current === undefined || typeof current !== 'object') {
+    if (!isRecord(current)) {
       return undefined;
     }
-    current = (current as Record<string, unknown>)[part];
+    current = current[part];
   }
   return current;
 }
