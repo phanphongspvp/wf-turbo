@@ -87,4 +87,18 @@ describe('Execution step writes (PostgreSQL)', () => {
     });
     expect(cancelledRow.status).toBe('CANCELLED');
   });
+
+  it('completeStepRecord/failStepRecord không ghi đè bước đã bị đóng (status guard)', async () => {
+    const id = await stepWrites.createStepRecord(cancelledExecutionId, 1, httpStep, {});
+    await prisma.$transaction((tx) => stepWrites.closeCancelledSteps(tx, { id: cancelledExecutionId }));
+
+    await stepWrites.completeStepRecord(id, { ok: true });
+    await stepWrites.failStepRecord(id, 'late failure');
+
+    const row = await prisma.executionStep.findUniqueOrThrow({ where: { id } });
+    expect(row.status).toBe('CANCELLED');
+    // completeStepRecord/failStepRecord không ghi output/errorMessage mới lên bước đã đóng
+    expect(row.output).toBeNull();
+    expect(row.errorMessage).not.toBe('late failure');
+  });
 });

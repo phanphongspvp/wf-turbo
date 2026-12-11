@@ -39,9 +39,10 @@ export async function createStepRecord(
   return row.id;
 }
 
+// status = 'RUNNING': không ghi đè bước mà API hủy / reaper đã đóng trước đó
 export async function completeStepRecord(stepRecordId: string, output: unknown): Promise<void> {
-  await prisma.executionStep.update({
-    where: { id: stepRecordId },
+  await prisma.executionStep.updateMany({
+    where: { id: stepRecordId, status: 'RUNNING' },
     data: {
       status: 'SUCCEEDED',
       output: output as Prisma.InputJsonValue,
@@ -62,9 +63,10 @@ export async function abortStepRecord(stepRecordId: string, errorMessage: string
   `;
 }
 
+// status = 'RUNNING': bước đã bị đóng (CANCELLED/FAILED) thì giữ nguyên, không ghi đè
 export async function failStepRecord(stepRecordId: string, errorMessage: string): Promise<void> {
-  await prisma.executionStep.update({
-    where: { id: stepRecordId },
+  await prisma.executionStep.updateMany({
+    where: { id: stepRecordId, status: 'RUNNING' },
     data: {
       status: 'FAILED',
       errorMessage,

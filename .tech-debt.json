@@ -28,11 +28,8 @@
       "ref": "#7",
       "severity": "P1",
       "title": "Ghi execution_steps không chặn theo status",
-      "count": 2,
-      "locations": [
-        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:43",
-        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:66"
-      ]
+      "count": 0,
+      "locations": []
     },
     "in-process-event-emit": {
       "ref": "#9",
@@ -99,7 +96,7 @@
         "src/modules/execution/infrastructure/prisma-execution.repository.ts:27",
         "src/modules/execution/infrastructure/prisma-execution.repository.ts:51",
         "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:34",
-        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:47",
+        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:48",
         "src/modules/workflow/workflow.service.ts:149",
         "src/modules/workflow/workflow.service.ts:24",
         "src/modules/workflow/workflow.service.ts:35",
