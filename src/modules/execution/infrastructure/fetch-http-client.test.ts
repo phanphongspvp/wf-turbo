@@ -86,6 +86,20 @@ describe('FetchHttpClient (HTTP thật trên localhost)', () => {
     ).rejects.toThrow(/SSRF/);
   });
 
+  it('chặn metadata cloud, IP nội bộ và IPv6 loopback', async () => {
+    const strict = new FetchHttpClient();
+    for (const url of [
+      'http://169.254.169.254/latest/meta-data',
+      'http://10.0.0.5/',
+      'http://192.168.1.1/',
+      'http://[::1]/',
+    ]) {
+      await expect(strict.request({ method: 'GET', url, timeoutMs: 1_000 })).rejects.toThrow(
+        /SSRF/,
+      );
+    }
+  });
+
   it('chặn scheme không phải http/https', async () => {
     const strict = new FetchHttpClient();
     await expect(
