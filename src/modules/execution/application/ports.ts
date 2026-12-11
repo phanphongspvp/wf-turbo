@@ -47,7 +47,7 @@ export interface ExecutionRepository {
     executionId: string,
     lockVersion: number,
     status: 'SUCCEEDED' | 'FAILED',
-    errorMessage?: string,
+    options?: { errorMessage?: string; event?: { topic: string; payload: unknown } },
   ): Promise<boolean>;
   cancelActiveByWorkflow(workflowId: string): Promise<number>;
   /**

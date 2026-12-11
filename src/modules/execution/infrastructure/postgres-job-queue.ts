@@ -1,3 +1,4 @@
+import { toInputJson } from '../../../shared/db/json.js';
 import { prisma } from '../../../shared/db/prisma.js';
 import type { JobQueue } from '../application/ports.js';
 import type { ExecutionRecord } from '../domain/execution-types.js';
@@ -88,6 +89,17 @@ export class PostgresJobQueue implements JobQueue {
       await tx.executionStep.updateMany({
         where: { executionId: { in: ids }, status: 'RUNNING' },
         data: { status: 'FAILED', errorMessage: REAPED_MESSAGE, finishedAt: new Date() },
+      });
+      // Event vào outbox trong cùng transaction với việc thu hồi (ADR-008)
+      await tx.eventOutbox.createMany({
+        data: reaped.map((r) => ({
+          topic: 'execution.failed',
+          payload: toInputJson({
+            executionId: r.id,
+            workflowId: r.workflow_id,
+            errorMessage: REAPED_MESSAGE,
+          }),
+        })),
       });
       return reaped.map((r) => ({ id: r.id, workflowId: r.workflow_id }));
     });

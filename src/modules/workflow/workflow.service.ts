@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { toInputJson } from '../../shared/db/json.js';
 import { prisma } from '../../shared/db/prisma.js';
 import { ConflictError, NotFoundError } from '../../shared/errors/app-error.js';
-import { eventBus } from '../../shared/events/event-bus.js';
+import { enqueueEvent } from '../../shared/events/outbox.js';
 import type { WorkflowDefinitionDTO, WorkflowStepDTO } from './workflow.dto.js';
 import type { WorkflowInput } from './workflow.schema.js';
 
@@ -225,10 +225,11 @@ class WorkflowService {
           'Workflow vừa được cập nhật bởi yêu cầu khác. Hãy tải lại rồi thử lại.',
         );
       }
-    });
 
-    // Phá phụ thuộc vòng: event để Execution hủy job và Schedule tắt lịch của workflow này
-    eventBus.emit('workflow.deleted', { workflowId, userId });
+      // Phá phụ thuộc vòng: event vào outbox trong CÙNG transaction (ADR-008).
+      // Dispatcher ở process API sẽ publish cho Execution hủy job và Schedule tắt lịch.
+      await enqueueEvent(tx, 'workflow.deleted', { workflowId, userId });
+    });
   }
 }
 

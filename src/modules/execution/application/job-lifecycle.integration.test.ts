@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../../../shared/db/prisma.js';
 import { eventBus } from '../../../shared/events/event-bus.js';
+import { dispatchOutbox } from '../../../shared/events/outbox.js';
 import { workflowService } from '../../workflow/index.js';
 import type { WorkflowSnapshot } from '../domain/execution-types.js';
 import { WorkflowRunner } from '../domain/workflow-runner.js';
@@ -102,6 +103,8 @@ describe('ADR-003 — Job lifecycle: lease, heartbeat, reaper, cancel', () => {
       });
 
       await useCases.processNextJob();
+      // ADR-008: event nằm trong outbox → dispatcher publish rồi listener trong test nhận
+      await dispatchOutbox();
 
       const row = await prisma.execution.findUniqueOrThrow({ where: { id: stuck.id } });
       expect(row.status).toBe('FAILED');

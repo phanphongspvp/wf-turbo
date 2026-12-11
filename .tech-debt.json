@@ -33,12 +33,8 @@
       "ref": "#9",
       "severity": "P1",
       "title": "Phát event in-process, không outbox",
-      "count": 3,
-      "locations": [
-        "src/modules/execution/application/execution.use-cases.ts:212",
-        "src/modules/execution/application/execution.use-cases.ts:287",
-        "src/modules/workflow/workflow.service.ts:231"
-      ]
+      "count": 0,
+      "locations": []
     },
     "swallowed-error": {
       "ref": "#12",

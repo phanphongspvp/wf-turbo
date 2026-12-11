@@ -1,5 +1,4 @@
 import { AppError, ConflictError, NotFoundError } from '../../../shared/errors/app-error.js';
-import { eventBus } from '../../../shared/events/event-bus.js';
 import { logger } from '../../../shared/logger/logger.js';
 import { canCancelExecution, canRetryExecution } from '../domain/execution-state.js';
 import type {
@@ -201,20 +200,18 @@ export class ExecutionUseCases {
     }
 
     const finalStatus = result.succeeded ? 'SUCCEEDED' : 'FAILED';
-    const updated = await this.repo.markFinished(
-      job.id,
-      job.lockVersion,
-      finalStatus,
-      result.errorMessage,
-    );
-
-    if (updated) {
-      eventBus.emit(result.succeeded ? 'execution.succeeded' : 'execution.failed', {
-        executionId: job.id,
-        workflowId: job.workflowId,
-        errorMessage: result.errorMessage,
-      });
-    }
+    // Trạng thái cuối + event ghi trong cùng transaction ra outbox (ADR-008)
+    await this.repo.markFinished(job.id, job.lockVersion, finalStatus, {
+      errorMessage: result.errorMessage,
+      event: {
+        topic: result.succeeded ? 'execution.succeeded' : 'execution.failed',
+        payload: {
+          executionId: job.id,
+          workflowId: job.workflowId,
+          errorMessage: result.errorMessage,
+        },
+      },
+    });
 
     return true;
   }
@@ -282,13 +279,7 @@ export class ExecutionUseCases {
   }
 
   private async reapExpiredLeases(): Promise<void> {
-    const reaped = await this.queue.reapExpiredLeases();
-    for (const job of reaped) {
-      eventBus.emit('execution.failed', {
-        executionId: job.id,
-        workflowId: job.workflowId,
-        errorMessage: 'Worker mất kết nối (hết lease).',
-      });
-    }
+    // Queue ghi event execution.failed vào outbox trong cùng transaction thu hồi (ADR-008)
+    await this.queue.reapExpiredLeases();
   }
 }

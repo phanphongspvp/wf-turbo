@@ -40,8 +40,11 @@ rule_env_fallback() { src_rg -P 'process\.env\.\w+\s*\?\?'; }
 # #7 Ghi execution_steps theo id mà không chặn theo status (có thể ghi đè bước đã CANCELLED)
 rule_step_write_no_guard() { src_rg 'executionStep\.update\('; }
 
-# #9 Phát event in-process (không outbox, không đi qua ranh giới process API/Worker)
-rule_in_process_event() { src_rg 'eventBus\.emit\('; }
+# #9 Phát event in-process (không outbox, không đi qua ranh giới process API/Worker).
+# shared/events/outbox.ts là dispatcher duy nhất được publish (ADR-008); nơi khác phải ghi outbox.
+rule_in_process_event() {
+  src_rg 'eventBus\.emit\(' | rg -v '^src/shared/events/outbox\.ts:' || true
+}
 
 # #12 Nuốt lỗi im lặng
 rule_swallowed_error() { src_rg -P '\(\)\s*=>\s*(undefined|\{\s*\})|catch\s*(\(\w*\))?\s*\{\s*\}'; }
