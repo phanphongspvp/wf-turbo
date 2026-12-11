@@ -74,7 +74,9 @@ export interface RawExecutionRow {
   workflow_snapshot: unknown;
   concurrency_policy: string;
   attempts: number;
+  failure_count: number;
   max_attempts: number;
+  next_retry_at: Date | null;
   lock_version: number;
   started_at: Date | null;
   finished_at: Date | null;
@@ -92,7 +94,9 @@ export function toExecutionRecord(row: Execution): ExecutionRecord {
     workflowSnapshot: parseWorkflowSnapshot(row.workflowSnapshot),
     concurrencyPolicy: concurrencyPolicySchema.parse(row.concurrencyPolicy),
     attempts: row.attempts,
+    failureCount: row.failureCount,
     maxAttempts: row.maxAttempts,
+    nextRetryAt: row.nextRetryAt,
     lockVersion: row.lockVersion,
     startedAt: row.startedAt,
     finishedAt: row.finishedAt,
@@ -111,7 +115,9 @@ export function toExecutionRecordFromRaw(row: RawExecutionRow): ExecutionRecord 
     workflowSnapshot: parseWorkflowSnapshot(row.workflow_snapshot),
     concurrencyPolicy: concurrencyPolicySchema.parse(row.concurrency_policy),
     attempts: row.attempts,
+    failureCount: row.failure_count,
     maxAttempts: row.max_attempts,
+    nextRetryAt: row.next_retry_at,
     lockVersion: row.lock_version,
     startedAt: row.started_at,
     finishedAt: row.finished_at,

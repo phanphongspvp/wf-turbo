@@ -41,7 +41,20 @@ export interface RunResult {
   // true: dừng giữa chừng vì job không còn thuộc worker này → caller không được ghi kết quả cuối
   aborted?: boolean;
   errorMessage?: string;
+  // ADR-007: lỗi tạm thời (mạng, 5xx) được phép retry; lỗi cấu hình/4xx thì không
+  retryable?: boolean;
   outputs: Record<string, unknown>;
+}
+
+// Lỗi của một bước kèm khả năng retry để use-case quyết định
+class StepExecutionError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+  ) {
+    super(message);
+    this.name = 'StepExecutionError';
+  }
 }
 
 const ABORTED_MESSAGE = 'Bước bị dừng: Execution đã bị hủy hoặc worker mất lease.';
@@ -93,7 +106,7 @@ export class WorkflowRunner {
         if (!currentStep) {
           const msg = `Không tìm thấy bước tiếp theo "${outcome.nextKey}" trong snapshot.`;
           await hook.onLog('ERROR', msg, stepRecordId);
-          return { succeeded: false, errorMessage: msg, outputs };
+          return { succeeded: false, errorMessage: msg, retryable: false, outputs };
         }
       } catch (err) {
         if (signal?.aborted) {
@@ -103,9 +116,10 @@ export class WorkflowRunner {
           return { succeeded: false, aborted: true, errorMessage: message, outputs };
         }
         const errorMessage = err instanceof Error ? err.message : String(err);
+        const retryable = err instanceof StepExecutionError ? err.retryable : true;
         await hook.onStepFailure(stepRecordId, step, errorMessage);
         await hook.onLog('ERROR', `Bước "${step.stepKey}" thất bại: ${errorMessage}`, stepRecordId);
-        return { succeeded: false, errorMessage, outputs };
+        return { succeeded: false, errorMessage, retryable, outputs };
       }
     }
 
@@ -125,7 +139,7 @@ export class WorkflowRunner {
     if (executedCount > MAX_STEPS_PER_RUN) {
       const msg = `Vượt quá giới hạn ${MAX_STEPS_PER_RUN} bước trong một lần chạy (nghi ngờ vòng lặp vô hạn).`;
       await hook.onLog('ERROR', msg);
-      return { succeeded: false, errorMessage: msg, outputs };
+      return { succeeded: false, errorMessage: msg, retryable: false, outputs };
     }
     return null;
   }
@@ -146,9 +160,12 @@ export class WorkflowRunner {
           timeoutMs: step.config.timeoutMs ?? 5_000,
           signal,
         });
-        // #6: chỉ 2xx mới là thành công; 3xx/4xx/5xx làm bước thất bại
+        // #6: chỉ 2xx mới là thành công; 5xx retryable, 3xx/4xx thì không (ADR-007)
         if (res.status < 200 || res.status >= 300) {
-          throw new Error(`HTTP ${res.status} (ngoài 2xx) từ ${step.config.url}`);
+          throw new StepExecutionError(
+            `HTTP ${res.status} (ngoài 2xx) từ ${step.config.url}`,
+            res.status >= 500,
+          );
         }
         return { output: res, nextKey: step.nextStepKey, logMessage: `HTTP ${res.status} từ ${step.config.url}` };
       }

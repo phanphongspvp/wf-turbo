@@ -200,18 +200,23 @@ export class ExecutionUseCases {
     }
 
     const finalStatus = result.succeeded ? 'SUCCEEDED' : 'FAILED';
-    // Trạng thái cuối + event ghi trong cùng transaction ra outbox (ADR-008)
-    await this.repo.markFinished(job.id, job.lockVersion, finalStatus, {
+    const payload = {
+      executionId: job.id,
+      workflowId: job.workflowId,
       errorMessage: result.errorMessage,
-      event: {
-        topic: result.succeeded ? 'execution.succeeded' : 'execution.failed',
-        payload: {
-          executionId: job.id,
-          workflowId: job.workflowId,
-          errorMessage: result.errorMessage,
-        },
-      },
+    };
+    // Trạng thái cuối + event ghi trong cùng transaction ra outbox (ADR-008)
+    const outcome = await this.repo.markFinished(job.id, job.lockVersion, finalStatus, {
+      errorMessage: result.errorMessage,
+      retryable: result.retryable,
+      successEvent: result.succeeded ? { topic: 'execution.succeeded', payload } : undefined,
+      failureEvent: result.succeeded ? undefined : { topic: 'execution.failed', payload },
     });
+
+    // ADR-007: lỗi tạm thời được đưa về PENDING để worker chạy lại sau backoff
+    if (outcome === 'RETRIED') {
+      await this.repo.appendLog(job.id, 'WARN', 'Job lỗi tạm thời, đã trả về hàng đợi để retry.');
+    }
 
     return true;
   }

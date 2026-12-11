@@ -36,7 +36,8 @@ export class PostgresJobQueue implements JobQueue {
         WHERE e.id = next_job.id
         RETURNING
           e.id, e.workflow_id, e.workflow_version, e.trigger_type, e.status,
-          e.workflow_snapshot, e.concurrency_policy, e.attempts, e.max_attempts, e.lock_version,
+          e.workflow_snapshot, e.concurrency_policy, e.attempts, e.failure_count,
+          e.max_attempts, e.next_retry_at, e.lock_version,
           e.started_at, e.finished_at, e.error_message, e.created_at;
       `;
 
@@ -76,6 +77,7 @@ export class PostgresJobQueue implements JobQueue {
         SET status = 'FAILED',
             finished_at = NOW(),
             locked_at = NULL,
+            failure_count = e.failure_count + 1,
             lock_version = e.lock_version + 1,
             error_message = ${REAPED_MESSAGE},
             updated_at = NOW()

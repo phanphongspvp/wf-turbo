@@ -11,6 +11,8 @@ export interface ExecutionSummaryResponse {
   status: string;
   concurrencyPolicy: string;
   attempts: number;
+  failureCount: number;
+  nextRetryAt: Date | null;
   startedAt: Date | null;
   finishedAt: Date | null;
   errorMessage: string | null;
@@ -90,6 +92,8 @@ export function toExecutionSummary(record: ExecutionRecord): ExecutionSummaryRes
     status: record.status,
     concurrencyPolicy: record.concurrencyPolicy,
     attempts: record.attempts,
+    failureCount: record.failureCount,
+    nextRetryAt: record.nextRetryAt,
     startedAt: record.startedAt,
     finishedAt: record.finishedAt,
     errorMessage: record.errorMessage,

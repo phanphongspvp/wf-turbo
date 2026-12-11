@@ -90,7 +90,9 @@ model Execution {
   workflowVersion   Int       @map("workflow_version")
   // ADR-003: policy chụp lại lúc trigger, dùng cho partial unique index uq_executions_active_per_workflow
   concurrencyPolicy String    @map("concurrency_policy") @db.VarChar(10)
+  // ADR-007: attempts = số lượt chạy; failureCount = số lần lỗi (tách khỏi release do shutdown)
   attempts          Int       @default(0)
+  failureCount      Int       @default(0) @map("failure_count")
   maxAttempts       Int       @default(3) @map("max_attempts")
   nextRetryAt       DateTime? @map("next_retry_at") @db.Timestamptz()
   lockedAt          DateTime? @map("locked_at") @db.Timestamptz()

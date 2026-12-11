@@ -61,3 +61,18 @@
 1. Cần DLQ hoặc retry theo từng loại bước phức tạp hơn.
 2. Cần priority/rate-limit (chuyển queue — ADR-002 Revisit).
 3. Cần resume từ bước cuối thay vì chạy lại từ đầu (ADR-003 Revisit).
+
+## 6. Ghi chú triển khai (2026-12-11)
+
+Đã triển khai phần lõi của quyết định, không đổi hướng:
+
+- Thêm `executions.failure_count` (default 0), tách khỏi `attempts`. Release do shutdown
+  không tăng `failure_count`; reaper tăng 1 khi thu hồi job.
+- `StepExecutionError` mang cờ `retryable`: HTTP 5xx/mạng = retryable; 3xx/4xx và lỗi cấu hình
+  (bước kế tiếp không tồn tại, vượt 100 bước) = không retry.
+- `finishExecution` (infrastructure) ghi kết quả + event outbox trong cùng transaction:
+  - lỗi retryable và `failure_count + 1 < max_attempts` → `PENDING`, `next_retry_at = now + backoff`
+    (1s, 2s, 4s… trần 60s), tăng `failure_count`, tăng `lock_version`;
+  - ngược lại → `FAILED`/`SUCCEEDED`, set `finished_at`, xoá `next_retry_at`.
+- API trả thêm `failureCount` và `nextRetryAt`.
+- Chưa làm: `retrySafe` theo từng bước và retry tự động cho job bị reaper thu hồi (vẫn FAILED).

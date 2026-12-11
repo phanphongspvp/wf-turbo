@@ -17,6 +17,8 @@ export interface CreateExecutionParams {
   idempotencyKey?: string;
 }
 
+export type FinishOutcome = 'SUCCEEDED' | 'FAILED' | 'RETRIED' | 'STALE';
+
 export interface ExecutionListPage {
   data: ExecutionRecord[];
   pagination: {
@@ -43,12 +45,21 @@ export interface ExecutionRepository {
     options: { cursor?: string; limit: number; status?: ExecutionStatus },
   ): Promise<ExecutionListPage>;
   listLogs(executionId: string, limit: number): Promise<unknown[]>;
+  /**
+   * Ghi kết quả cuối. FAILED + retryable + còn lượt → đưa về PENDING (RETRIED), set next_retry_at.
+   * successEvent/failureEvent được ghi vào outbox trong cùng transaction (ADR-007/008).
+   */
   markFinished(
     executionId: string,
     lockVersion: number,
     status: 'SUCCEEDED' | 'FAILED',
-    options?: { errorMessage?: string; event?: { topic: string; payload: unknown } },
-  ): Promise<boolean>;
+    options?: {
+      errorMessage?: string;
+      retryable?: boolean;
+      successEvent?: { topic: string; payload: unknown };
+      failureEvent?: { topic: string; payload: unknown };
+    },
+  ): Promise<FinishOutcome>;
   cancelActiveByWorkflow(workflowId: string): Promise<number>;
   /**
    * Gia hạn lease (ADR-003 §3.3): locked_at = NOW() nếu job vẫn RUNNING và lock_version khớp.

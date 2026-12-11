@@ -173,10 +173,10 @@ describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần 
       steps: [{ stepKey: 'call_api', type: 'http', config: { method: 'GET', url: 'https://flaky.example.com' }, nextStepKey: null }],
     };
     const tracker = createMemoryHook();
-    const runner = new WorkflowRunner(fakeHttp, { async sleep() {} });
-    const result = await runner.run(snapshot, tracker.hook);
+    const result = await new WorkflowRunner(fakeHttp, { async sleep() {} }).run(snapshot, tracker.hook);
     expect(result.succeeded).toBe(false);
     expect(result.errorMessage).toContain('HTTP 503');
+    expect(result.retryable).toBe(true); // 5xx retryable (ADR-007)
     expect(tracker.failed).toEqual(['call_api']);
     expect(tracker.succeeded).toEqual([]);
   });

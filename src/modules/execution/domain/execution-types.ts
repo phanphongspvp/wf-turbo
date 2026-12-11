@@ -56,7 +56,10 @@ export interface ExecutionRecord {
   workflowSnapshot: WorkflowSnapshot;
   concurrencyPolicy: ConcurrencyPolicy;
   attempts: number;
+  // ADR-007: số lần lỗi (không tính các lần release do shutdown)
+  failureCount: number;
   maxAttempts: number;
+  nextRetryAt: Date | null;
   lockVersion: number;
   startedAt: Date | null;
   finishedAt: Date | null;

@@ -2,11 +2,11 @@ import { Prisma } from '@prisma/client';
 import { toInputJson } from '../../../shared/db/json.js';
 import { prisma } from '../../../shared/db/prisma.js';
 import { AppError, ValidationError } from '../../../shared/errors/app-error.js';
-import { enqueueEvent } from '../../../shared/events/outbox.js';
 import type {
   CreateExecutionParams,
   ExecutionListPage,
   ExecutionRepository,
+  FinishOutcome,
 } from '../application/ports.js';
 import type {
   ConcurrencyPolicy,
@@ -15,6 +15,7 @@ import type {
   SnapshotStep,
 } from '../domain/execution-types.js';
 import { toExecutionRecord } from './execution.mapper.js';
+import { finishExecution, type FinishOptions } from './prisma-execution.finish.js';
 import * as stepWrites from './prisma-execution-step.writes.js';
 
 const ACTIVE_STATUSES: ExecutionStatus[] = ['PENDING', 'RUNNING'];
@@ -222,33 +223,13 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   }
 
   // Optimistic Locking: kiểm tra status = RUNNING và lockVersion khớp
-  async markFinished(
+  markFinished(
     executionId: string,
     lockVersion: number,
     status: 'SUCCEEDED' | 'FAILED',
-    options?: { errorMessage?: string; event?: { topic: string; payload: unknown } },
-  ): Promise<boolean> {
-    // Ghi trạng thái cuối + event vào outbox trong CÙNG transaction (ADR-008)
-    return prisma.$transaction(async (tx) => {
-      const res = await tx.execution.updateMany({
-        where: {
-          id: executionId,
-          status: 'RUNNING',
-          lockVersion,
-        },
-        data: {
-          status,
-          errorMessage: options?.errorMessage ?? null,
-          finishedAt: new Date(),
-          lockedAt: null,
-          lockVersion: { increment: 1 },
-        },
-      });
-      if (res.count === 1 && options?.event) {
-        await enqueueEvent(tx, options.event.topic, options.event.payload);
-      }
-      return res.count === 1;
-    });
+    options?: FinishOptions,
+  ): Promise<FinishOutcome> {
+    return finishExecution(executionId, lockVersion, status, options);
   }
 
   async heartbeat(executionId: string, lockVersion: number): Promise<boolean> {
