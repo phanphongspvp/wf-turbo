@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateCondition, resolvePath } from './condition-evaluator.js';
+import { evaluateCondition } from './condition-evaluator.js';
 
 const ctx = { steps: { http: { status: 200, body: { msg: 'hello world' } } } };
 
@@ -20,7 +20,12 @@ describe('Condition Evaluator', () => {
     expect(evaluateCondition(config, ctx)).toBe(expected);
   });
 
-  it('resolvePath trả undefined khi đi qua giá trị không phải object', () => {
-    expect(resolvePath(ctx, 'steps.http.status.deep')).toBeUndefined();
+  it('đường dẫn đi qua giá trị không phải object → undefined (eq false, neq true)', () => {
+    expect(
+      evaluateCondition({ field: 'steps.http.status.deep', operator: 'eq', value: 200 }, ctx),
+    ).toBe(false);
+    expect(
+      evaluateCondition({ field: 'steps.http.status.deep', operator: 'neq', value: 200 }, ctx),
+    ).toBe(true);
   });
 });

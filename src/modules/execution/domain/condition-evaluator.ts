@@ -3,7 +3,7 @@ import type { SnapshotConditionStep } from './execution-types.js';
 /**
  * Tra giá trị lồng nhau theo đường dẫn dot-notation, ví dụ: "steps.check_http.status"
  */
-export function resolvePath(context: Record<string, unknown>, path: string): unknown {
+function resolvePath(context: Record<string, unknown>, path: string): unknown {
   const parts = path.split('.');
   let current: unknown = context;
   for (const part of parts) {

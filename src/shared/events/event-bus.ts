@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { logger } from '../logger/logger.js';
 
 // Hạ tầng Event Bus thuần kỹ thuật (V1 in-process). Không định nghĩa nghiệp vụ tại đây.
-export class EventBus {
+class EventBus {
   private readonly emitter = new EventEmitter();
 
   emit<T>(eventName: string, payload: T): void {

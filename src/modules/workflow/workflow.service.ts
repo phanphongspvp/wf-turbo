@@ -69,7 +69,7 @@ function buildStepCreateData(steps: WorkflowInput['steps']) {
   }));
 }
 
-export class WorkflowService {
+class WorkflowService {
   async create(userId: string, input: WorkflowInput) {
     return prisma.workflow.create({
       data: {

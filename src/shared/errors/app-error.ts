@@ -27,12 +27,6 @@ export class UnauthorizedError extends AppError {
   }
 }
 
-export class ForbiddenError extends AppError {
-  constructor(message = 'Bạn không có quyền truy cập tài nguyên này.') {
-    super(403, 'FORBIDDEN', message);
-  }
-}
-
 export class NotFoundError extends AppError {
   constructor(message = 'Không tìm thấy tài nguyên.') {
     super(404, 'RESOURCE_NOT_FOUND', message);

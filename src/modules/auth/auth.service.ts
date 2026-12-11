@@ -14,7 +14,7 @@ export interface AuthUserDTO {
 // email không tồn tại, tránh lộ email qua chênh lệch thời gian phản hồi.
 const DUMMY_PASSWORD_HASH = '$2b$10$lFeJ9BQkHEP966Jaf8bkxeW.Vyy.CZJkocKJFBlBJwLntjjAXWE12';
 
-export class AuthService {
+class AuthService {
   async register(input: AuthCredentialsInput): Promise<AuthUserDTO> {
     const existing = await prisma.user.findUnique({ where: { email: input.email } });
     if (existing) {

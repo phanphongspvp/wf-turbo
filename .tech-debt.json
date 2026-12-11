@@ -111,16 +111,8 @@
       "ref": "#19",
       "severity": "P2",
       "title": "Export không được dùng (dead code)",
-      "count": 7,
-      "locations": [
-        "src/modules/auth/auth.service.ts:17",
-        "src/modules/execution/domain/condition-evaluator.ts:6",
-        "src/modules/execution/domain/execution-state.ts:11",
-        "src/modules/workflow/workflow.schema.ts:50",
-        "src/modules/workflow/workflow.service.ts:72",
-        "src/shared/errors/app-error.ts:30",
-        "src/shared/events/event-bus.ts:5"
-      ]
+      "count": 0,
+      "locations": []
     },
     "silent-limit-clamp": {
       "ref": "#20",

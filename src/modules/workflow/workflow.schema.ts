@@ -47,7 +47,7 @@ const delayStepSchema = z.object({
   nextStepKey: stepKeySchema.nullable().optional().default(null),
 });
 
-export const workflowStepInputSchema = z.discriminatedUnion('type', [
+const workflowStepInputSchema = z.discriminatedUnion('type', [
   httpStepSchema,
   conditionStepSchema,
   delayStepSchema,
