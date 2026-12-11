@@ -139,11 +139,6 @@
       "title": "Header/secret bước HTTP lưu plaintext trong DB (đã redact khi trả API; cần secret storage — ADR)"
     },
     {
-      "ref": "#6",
-      "severity": "P0",
-      "title": "Bước HTTP trả 4xx/5xx vẫn tính SUCCEEDED"
-    },
-    {
       "ref": "#8",
       "severity": "P1",
       "title": "max_attempts không được kiểm tra, next_retry_at không được set"

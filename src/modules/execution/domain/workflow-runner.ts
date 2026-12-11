@@ -146,6 +146,10 @@ export class WorkflowRunner {
           timeoutMs: step.config.timeoutMs ?? 5_000,
           signal,
         });
+        // #6: chỉ 2xx mới là thành công; 3xx/4xx/5xx làm bước thất bại
+        if (res.status < 200 || res.status >= 300) {
+          throw new Error(`HTTP ${res.status} (ngoài 2xx) từ ${step.config.url}`);
+        }
         return { output: res, nextKey: step.nextStepKey, logMessage: `HTTP ${res.status} từ ${step.config.url}` };
       }
       case 'condition': {

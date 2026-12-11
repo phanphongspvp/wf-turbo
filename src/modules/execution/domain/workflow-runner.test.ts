@@ -42,7 +42,7 @@ describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần 
   it('chạy chuỗi HTTP -> Condition (nhánh false) -> Delay và truyền output giữa các bước', async () => {
     const fakeHttp: RunnerHttpClient = {
       async request() {
-        return { status: 503, body: 'Service Unavailable' };
+        return { status: 201, body: { created: true } };
       },
     };
     const slept: number[] = [];
@@ -166,6 +166,21 @@ describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần 
     expect(tracker.failed).toEqual(['call_api']);
   });
 
+  it('#6: HTTP 4xx/5xx làm bước thất bại (không còn tính SUCCEEDED)', async () => {
+    const fakeHttp: RunnerHttpClient = { async request() { return { status: 503, body: 'Service Unavailable' }; } };
+    const snapshot: WorkflowSnapshot = {
+      workflowId: 'wf-1', name: 'HTTP 503', version: 1,
+      steps: [{ stepKey: 'call_api', type: 'http', config: { method: 'GET', url: 'https://flaky.example.com' }, nextStepKey: null }],
+    };
+    const tracker = createMemoryHook();
+    const runner = new WorkflowRunner(fakeHttp, { async sleep() {} });
+    const result = await runner.run(snapshot, tracker.hook);
+    expect(result.succeeded).toBe(false);
+    expect(result.errorMessage).toContain('HTTP 503');
+    expect(tracker.failed).toEqual(['call_api']);
+    expect(tracker.succeeded).toEqual([]);
+  });
+
   it('trả về failed khi nextStepKey trỏ tới bước không có trong snapshot', async () => {
     const runner = new WorkflowRunner({ async request() { return { status: 200, body: null }; } }, { async sleep() {} });
     const tracker = createMemoryHook();
@@ -286,19 +301,15 @@ describe('Execution Domain — WorkflowRunner (Clean Architecture, không cần 
       expect(failed).toEqual([]);
       expect(logs).toEqual(['Bắt đầu bước "long" (delay)']);
     });
-
     it('signal đã abort trước khi chạy → không bắt đầu bước nào', async () => {
       const controller = new AbortController();
       controller.abort();
       const clock: RunnerClock = { async sleep() {} };
       const { hook, started } = createMemoryHook();
-
       const result = await new WorkflowRunner(noHttp, clock).run(twoDelays, hook, controller.signal);
-
       expect(result).toMatchObject({ succeeded: false, aborted: true });
       expect(started).toEqual([]);
     });
-
     it('abort kèm lý do dạng chuỗi (ADR-004: worker shutdown) → dùng lý do đó làm thông báo', async () => {
       const controller = new AbortController();
       const clock: RunnerClock = {
