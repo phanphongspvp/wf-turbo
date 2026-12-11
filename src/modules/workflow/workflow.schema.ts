@@ -60,7 +60,8 @@ export const workflowInputSchema = z
     isActive: z.boolean().optional().default(true),
     // ADR-003: luật khi trigger lúc workflow đang có execution PENDING/RUNNING
     concurrencyPolicy: z.enum(['ALLOW', 'FORBID', 'REPLACE']).optional().default('FORBID'),
-    steps: z.array(workflowStepInputSchema).min(1, 'Workflow phải có ít nhất 1 bước'),
+    // Giới hạn khớp MAX_STEPS_PER_RUN của runner, tránh input khổng lồ
+    steps: z.array(workflowStepInputSchema).min(1, 'Workflow phải có ít nhất 1 bước').max(100, 'Workflow không được vượt quá 100 bước'),
   })
   .superRefine((data, ctx) => {
     const keys = new Set<string>();
