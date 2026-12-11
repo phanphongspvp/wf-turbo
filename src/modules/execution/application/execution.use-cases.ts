@@ -1,5 +1,6 @@
 import { AppError, ConflictError, NotFoundError } from '../../../shared/errors/app-error.js';
 import { eventBus } from '../../../shared/events/event-bus.js';
+import { logger } from '../../../shared/logger/logger.js';
 import { canCancelExecution, canRetryExecution } from '../domain/execution-state.js';
 import type { ExecutionRecord, TriggerType, WorkflowSnapshot } from '../domain/execution-types.js';
 import type { WorkflowRunner } from '../domain/workflow-runner.js';
@@ -27,6 +28,10 @@ export class ExecutionUseCases {
     triggerType: TriggerType;
     idempotencyKey?: string;
   }): Promise<ExecutionRecord> {
+    // Kiểm tra quyền sở hữu workflow TRƯỚC khi tra Idempotency-Key: không để lộ execution
+    // của workflow người khác qua key đoán được.
+    const wf = await this.workflowProvider.getDefinition(params.workflowId, params.userId);
+
     if (params.idempotencyKey) {
       const existing = await this.repo.findByIdempotencyKey(
         params.workflowId,
@@ -37,7 +42,6 @@ export class ExecutionUseCases {
       }
     }
 
-    const wf = await this.workflowProvider.getDefinition(params.workflowId, params.userId);
     if (!wf.isActive) {
       throw new AppError(422, 'WORKFLOW_INACTIVE', 'Workflow đang bị tắt, không thể thực thi.');
     }
@@ -210,8 +214,10 @@ export class ExecutionUseCases {
         (stillOwned) => {
           if (!stillOwned) controller.abort();
         },
-        // Lỗi DB tạm thời: bỏ qua; nếu kéo dài quá lease, reaper sẽ thu hồi job
-        () => undefined,
+        // Lỗi DB tạm thời: log để truy vết; nếu kéo dài quá lease, reaper sẽ thu hồi job
+        (err) => {
+          logger.warn({ err, executionId: job.id }, 'Heartbeat thất bại');
+        },
       );
     }, this.queue.leaseMs / 3);
     return () => clearInterval(timer);

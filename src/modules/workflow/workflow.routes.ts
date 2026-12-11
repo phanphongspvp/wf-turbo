@@ -6,7 +6,7 @@ import { workflowService } from './workflow.service.js';
 
 const idParamSchema = z.object({ id: z.string().uuid('Workflow ID không hợp lệ') });
 const listQuerySchema = z.object({
-  limit: z.coerce.number().int('limit phải là số nguyên').default(20),
+  limit: z.coerce.number().int('limit phải là số nguyên').min(1).max(100).default(20),
 });
 
 export async function workflowRoutes(app: FastifyInstance): Promise<void> {

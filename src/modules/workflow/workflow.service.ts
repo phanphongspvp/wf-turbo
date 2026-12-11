@@ -92,7 +92,7 @@ export class WorkflowService {
     return prisma.workflow.findMany({
       where: { userId, deletedAt: null },
       orderBy: { createdAt: 'desc' },
-      take: Math.min(Math.max(limit, 1), 100),
+      take: limit,
       include: {
         steps: { orderBy: { position: 'asc' } },
       },

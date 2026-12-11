@@ -1,6 +1,28 @@
-export const env = {
-  PORT: Number(process.env.PORT ?? 3000),
-  JWT_SECRET: process.env.JWT_SECRET ?? 'dev-secret-change-in-production-min-32-chars',
-  LOG_LEVEL: process.env.LOG_LEVEL ?? 'info',
-  DATABASE_URL: process.env.DATABASE_URL ?? '',
-};
+import { z } from 'zod';
+
+// Nạp .env cục bộ khi phát triển; production dùng biến môi trường thật (không có file thì bỏ qua)
+try {
+  process.loadEnvFile();
+} catch {
+  // Không có .env — chỉ dùng process.env
+}
+
+// Fail-fast: thiếu hoặc sai cấu hình thì dừng ngay, không chạy với giá trị mặc định nguy hiểm
+const envSchema = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET phải có ít nhất 32 ký tự'),
+  // #3: access token luôn có hạn; chưa có refresh token nên để ngắn và cấu hình được
+  JWT_EXPIRES_IN: z.string().min(1).default('1h'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL không được để trống'),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  const issues = parsed.error.issues.map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`);
+  process.stderr.write(['✖ Cấu hình môi trường không hợp lệ:', ...issues].join('\n') + '\n');
+  process.exit(1);
+}
+
+export const env = parsed.data;

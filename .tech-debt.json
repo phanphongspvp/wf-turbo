@@ -14,23 +14,15 @@
       "ref": "#3",
       "severity": "P0",
       "title": "Ký JWT không có hạn (expiresIn)",
-      "count": 2,
-      "locations": [
-        "src/modules/auth/auth.routes.ts:16",
-        "src/modules/auth/auth.routes.ts:9"
-      ]
+      "count": 0,
+      "locations": []
     },
     "env-fallback-no-validation": {
       "ref": "#4",
       "severity": "P0",
       "title": "Đọc process.env kèm giá trị mặc định, không validate",
-      "count": 4,
-      "locations": [
-        "src/shared/config/env.ts:2",
-        "src/shared/config/env.ts:3",
-        "src/shared/config/env.ts:4",
-        "src/shared/config/env.ts:5"
-      ]
+      "count": 0,
+      "locations": []
     },
     "step-write-no-status-guard": {
       "ref": "#7",
@@ -48,8 +40,8 @@
       "title": "Phát event in-process, không outbox",
       "count": 3,
       "locations": [
-        "src/modules/execution/application/execution.use-cases.ts:158",
-        "src/modules/execution/application/execution.use-cases.ts:224",
+        "src/modules/execution/application/execution.use-cases.ts:162",
+        "src/modules/execution/application/execution.use-cases.ts:230",
         "src/modules/workflow/workflow.service.ts:192"
       ]
     },
@@ -57,19 +49,15 @@
       "ref": "#12",
       "severity": "P1",
       "title": "Nuốt lỗi im lặng",
-      "count": 1,
-      "locations": [
-        "src/modules/execution/application/execution.use-cases.ts:214"
-      ]
+      "count": 0,
+      "locations": []
     },
     "api-no-graceful-shutdown": {
       "ref": "#13",
       "severity": "P1",
       "title": "API không xử lý SIGTERM",
-      "count": 1,
-      "locations": [
-        "src/entrypoints/api.ts:1"
-      ]
+      "count": 0,
+      "locations": []
     },
     "no-rate-limit": {
       "ref": "#14",
@@ -144,12 +132,8 @@
       "ref": "#20",
       "severity": "P2",
       "title": "Âm thầm kẹp limit thay vì trả 400",
-      "count": 3,
-      "locations": [
-        "src/modules/execution/infrastructure/prisma-execution.repository.ts:189",
-        "src/modules/execution/infrastructure/prisma-execution.repository.ts:233",
-        "src/modules/workflow/workflow.service.ts:95"
-      ]
+      "count": 0,
+      "locations": []
     },
     "direct-run-hack": {
       "ref": "#22",
@@ -157,7 +141,7 @@
       "title": "Hack isDirectRun trong entrypoint",
       "count": 1,
       "locations": [
-        "src/entrypoints/api.ts:97"
+        "src/entrypoints/api.ts:98"
       ]
     },
     "history-cascade": {
@@ -183,14 +167,8 @@
       "ref": "#28",
       "severity": "P3",
       "title": "File nghiệp vụ không có test import trực tiếp",
-      "count": 5,
-      "locations": [
-        "src/modules/auth/auth.middleware.ts:1",
-        "src/modules/auth/auth.schema.ts:1",
-        "src/modules/auth/auth.service.ts:1",
-        "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:1",
-        "src/modules/workflow/workflow.service.ts:1"
-      ]
+      "count": 0,
+      "locations": []
     },
     "no-production-start": {
       "ref": "#29",
@@ -203,11 +181,6 @@
     }
   },
   "manual": [
-    {
-      "ref": "#2",
-      "severity": "P0",
-      "title": "@fastify/jwt 9 kéo fast-jwt có lỗ hổng critical (kiểm bằng npm audit)"
-    },
     {
       "ref": "#5",
       "severity": "P0",
@@ -227,11 +200,6 @@
       "ref": "#10",
       "severity": "P1",
       "title": "Update workflow bị lost update, check tồn tại nằm ngoài transaction"
-    },
-    {
-      "ref": "#11",
-      "severity": "P1",
-      "title": "Tra Idempotency-Key trước khi kiểm tra quyền sở hữu"
     },
     {
       "ref": "#18",

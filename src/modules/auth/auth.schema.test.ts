@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { authCredentialsSchema } from './auth.schema.js';
+
+describe('Auth Zod Schema — chuẩn hóa và validate thông tin đăng nhập', () => {
+  it('trim + lowercase email, giữ nguyên mật khẩu', () => {
+    const parsed = authCredentialsSchema.parse({
+      email: '  User@Example.COM ',
+      password: 'password123',
+    });
+    expect(parsed).toEqual({ email: 'user@example.com', password: 'password123' });
+  });
+
+  it('từ chối email không hợp lệ', () => {
+    const parsed = authCredentialsSchema.safeParse({ email: 'not-an-email', password: 'password123' });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.path).toEqual(['email']);
+  });
+
+  it('từ chối mật khẩu ngắn hơn 8 ký tự', () => {
+    const parsed = authCredentialsSchema.safeParse({ email: 'user@example.com', password: 'short' });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.message).toBe('Mật khẩu phải có ít nhất 8 ký tự');
+  });
+});

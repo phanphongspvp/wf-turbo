@@ -5,6 +5,7 @@ import { authRoutes } from '../modules/auth/index.js';
 import { executionRoutes } from '../modules/execution/index.js';
 import { workflowRoutes } from '../modules/workflow/index.js';
 import { env } from '../shared/config/env.js';
+import { prisma } from '../shared/db/prisma.js';
 import { AppError } from '../shared/errors/app-error.js';
 
 export function buildApp() {
@@ -14,7 +15,7 @@ export function buildApp() {
     },
   });
 
-  app.register(fastifyJwt, { secret: env.JWT_SECRET });
+  app.register(fastifyJwt, { secret: env.JWT_SECRET, sign: { expiresIn: env.JWT_EXPIRES_IN } });
 
   app.setErrorHandler(errorHandler);
   app.setNotFoundHandler(notFoundHandler);
@@ -97,8 +98,29 @@ function notFoundHandler(request: FastifyRequest, reply: FastifyReply) {
 const isDirectRun =
   process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*\//, ''));
 
+// Nhận SIGTERM/SIGINT: đóng Fastify (ngừng nhận request mới, chờ request đang chạy) rồi ngắt DB
+function registerShutdownHooks(app: ReturnType<typeof buildApp>): void {
+  let shuttingDown = false;
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(signal, () => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      app.log.info({ signal }, 'Nhận tín hiệu dừng, đang đóng API server...');
+      app
+        .close()
+        .then(() => prisma.$disconnect())
+        .then(() => process.exit(0))
+        .catch((err) => {
+          app.log.error({ err }, 'Lỗi khi dừng API server');
+          process.exit(1);
+        });
+    });
+  }
+}
+
 if (isDirectRun) {
   const app = buildApp();
+  registerShutdownHooks(app);
   app
     .listen({ port: env.PORT, host: '0.0.0.0' })
     .then(() => {

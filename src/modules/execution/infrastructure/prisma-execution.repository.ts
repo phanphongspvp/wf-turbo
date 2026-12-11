@@ -186,7 +186,8 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     workflowId: string,
     options: { cursor?: string; limit: number; status?: ExecutionStatus },
   ): Promise<ExecutionListPage> {
-    const limit = Math.min(Math.max(options.limit, 1), 100);
+    // limit đã được route validate (min 1, max 100) → không kẹp im lặng
+    const { limit } = options;
     const decoded = options.cursor ? decodeCursor(options.cursor) : null;
     if (options.cursor && !decoded) {
       throw new ValidationError('Cursor không hợp lệ.', [
@@ -230,7 +231,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     const rows = await prisma.executionLog.findMany({
       where: { executionId },
       orderBy: { id: 'asc' },
-      take: Math.min(Math.max(limit, 1), 200),
+      take: limit,
     });
     return rows.map((r) => ({
       ...r,
