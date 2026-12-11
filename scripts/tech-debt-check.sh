@@ -65,6 +65,7 @@ declare -A MODEL_OWNER=(
   [workflow]=workflow [workflowStep]=workflow
   [execution]=execution [executionStep]=execution [executionLog]=execution
   [schedule]=schedule
+  [secret]=secret
 )
 rule_cross_module_table() {
   rg -n --no-heading -o -P '\b(?:prisma|tx)\.(\w+)\.' -r '$1' -g '!*.test.ts' src/modules |

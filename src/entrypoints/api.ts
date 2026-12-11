@@ -6,6 +6,7 @@ import { authRoutes } from '../modules/auth/index.js';
 import { executionRoutes } from '../modules/execution/index.js';
 // Đăng ký listener workflow.deleted của module Schedule (composition root)
 import '../modules/schedule/index.js';
+import { secretRoutes } from '../modules/secret/index.js';
 import { workflowRoutes } from '../modules/workflow/index.js';
 import { env } from '../shared/config/env.js';
 import { AppError } from '../shared/errors/app-error.js';
@@ -36,6 +37,7 @@ export function buildApp() {
       await v1.register(authRoutes);
       await v1.register(workflowRoutes);
       await v1.register(executionRoutes);
+      await v1.register(secretRoutes);
     },
     { prefix: '/api/v1' },
   );

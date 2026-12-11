@@ -43,6 +43,7 @@ test:
     POSTGRES_DB: wf_ci_db
     DATABASE_URL: postgresql://wf_ci:wf_ci_password@postgres:5432/wf_ci_db?schema=public
     JWT_SECRET: ci-only-secret-please-override-in-production
+    SECRETS_MASTER_KEY: iXIEvYb0WCkLHvpxkNjDiy3/6AU0tMCQ3er9cUQ6soo=
     LOG_LEVEL: silent
   script:
     - npm run db:generate

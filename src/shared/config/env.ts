@@ -15,6 +15,13 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().min(1).default('1h'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL không được để trống'),
+  // ADR-006: khóa mã hóa secret (AES-256-GCM), base64 của đúng 32 byte
+  SECRETS_MASTER_KEY: z
+    .string()
+    .refine(
+      (value) => Buffer.from(value, 'base64').length === 32,
+      'SECRETS_MASTER_KEY phải là base64 của 32 byte',
+    ),
 });
 
 const parsed = envSchema.safeParse(process.env);

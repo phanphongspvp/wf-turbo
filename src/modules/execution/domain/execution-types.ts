@@ -42,6 +42,8 @@ export type SnapshotStep = SnapshotHttpStep | SnapshotConditionStep | SnapshotDe
 
 export interface WorkflowSnapshot {
   workflowId: string;
+  // Chủ sở hữu workflow: dùng để resolve ${secret:<name>} lúc chạy (optional cho snapshot cũ)
+  userId?: string;
   name: string;
   version: number;
   steps: SnapshotStep[];

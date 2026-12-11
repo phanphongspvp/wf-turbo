@@ -14,6 +14,7 @@ model User {
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz()
   workflows    Workflow[]
+  secrets      Secret[]
 
   @@map("users")
 }
@@ -163,4 +164,22 @@ model EventOutbox {
 
   @@index([processedAt, id], map: "idx_event_outbox_pending")
   @@map("event_outbox")
+}
+
+// ADR-006: secret của bước HTTP, mã hóa AES-256-GCM; header tham chiếu ${secret:<name>}
+model Secret {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  name       String   @db.VarChar(80)
+  ciphertext String   @db.Text
+  iv         String   @db.VarChar(64)
+  tag        String   @db.VarChar(64)
+  keyVersion Int      @default(1) @map("key_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, name], map: "uq_secrets_user_name")
+  @@map("secrets")
 }

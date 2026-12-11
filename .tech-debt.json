@@ -128,11 +128,5 @@
       "locations": []
     }
   },
-  "manual": [
-    {
-      "ref": "#5",
-      "severity": "P0",
-      "title": "Header/secret bước HTTP lưu plaintext trong DB (đã redact khi trả API; cần secret storage — ADR)"
-    }
-  ]
+  "manual": []
 }

@@ -60,3 +60,18 @@ header trong `step.input` (`[REDACTED]`) — xem `execution.response.ts`.
 1. Cần phân quyền secret theo workflow/team hoặc audit trail chi tiết → xem xét Vault.
 2. Cần secret dùng chung nhiều user → thiết kế scope/owner riêng.
 3. Cần rotate tự động định kỳ → thêm job scheduler cho keyVersion.
+
+## 6. Ghi chú triển khai (2026-12-11)
+
+Đã triển khai phần lõi của quyết định:
+
+- Module `secret` (bảng `secrets`) mã hóa AES-256-GCM, khóa `SECRETS_MASTER_KEY` (base64 32 byte,
+  validate bằng Zod, fail-fast). Ciphertext/IV/tag lưu DB; API chỉ trả `name`/`createdAt`.
+- API: `POST/GET/DELETE /api/v1/secrets` (yêu cầu đăng nhập). Value không bao giờ trả lại.
+- Header bước HTTP dùng tham chiếu `${secret:<name>}`; `WorkflowRunner` resolve lúc chạy qua port
+  `RunnerSecretResolver` (implementation là `secretService`). Snapshot và `execution_steps.input`
+  chỉ chứa tham chiếu, không chứa plaintext.
+- Secret thiếu/hỏng → bước thất bại **không retry** (lỗi cấu hình).
+- API execution vẫn che toàn bộ header (đã làm trước đó).
+- Chưa làm: rotate master key/`keyVersion` theo nhiều khóa, CLI migrate header plaintext cũ,
+  audit secret nào được dùng.

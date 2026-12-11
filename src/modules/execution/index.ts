@@ -1,4 +1,5 @@
 import { eventBus } from '../../shared/events/event-bus.js';
+import { secretService } from '../secret/index.js';
 import { workflowService } from '../workflow/index.js';
 import { ExecutionUseCases } from './application/execution.use-cases.js';
 import { WorkflowRunner } from './domain/workflow-runner.js';
@@ -11,7 +12,7 @@ const executionRepo = new PrismaExecutionRepository();
 // ADR-003: lease 30s, heartbeat mỗi lease/3 = 10s
 const LEASE_MS = 30_000;
 const jobQueue = new PostgresJobQueue(LEASE_MS);
-const runner = new WorkflowRunner(new FetchHttpClient(), new SystemClock());
+const runner = new WorkflowRunner(new FetchHttpClient(), new SystemClock(), secretService);
 
 export const executionUseCases = new ExecutionUseCases(
   executionRepo,

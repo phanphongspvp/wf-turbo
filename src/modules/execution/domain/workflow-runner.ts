@@ -25,6 +25,13 @@ export interface RunnerClock {
   sleep(ms: number, signal?: AbortSignal): Promise<void>;
 }
 
+// ADR-006: resolve ${secret:<name>} trong header lúc chạy, không lưu plaintext vào snapshot
+export interface RunnerSecretResolver {
+  resolve(userId: string, name: string): Promise<string>;
+}
+
+const SECRET_REF = /\$\{secret:([a-zA-Z0-9_-]+)\}/g;
+
 export interface StepExecutionHook {
   onStepStart(step: SnapshotStep, input: unknown): Promise<string>;
   onStepSuccess(stepRecordId: string, step: SnapshotStep, output: unknown): Promise<void>;
@@ -74,6 +81,7 @@ export class WorkflowRunner {
   constructor(
     private readonly httpClient: RunnerHttpClient,
     private readonly clock: RunnerClock,
+    private readonly secrets?: RunnerSecretResolver,
   ) {}
 
   // Vòng điều phối: gọi hook theo thứ tự start → log → success/failure → log, rồi điều hướng sang bước kế tiếp
@@ -96,7 +104,7 @@ export class WorkflowRunner {
       await hook.onLog('INFO', `Bắt đầu bước "${step.stepKey}" (${step.type})`, stepRecordId);
 
       try {
-        const outcome = await this.executeStep(step, outputs, signal);
+        const outcome = await this.executeStep(step, outputs, signal, snapshot.userId);
         outputs[step.stepKey] = outcome.output;
         await hook.onStepSuccess(stepRecordId, step, outcome.output);
         await hook.onLog('INFO', outcome.logMessage, stepRecordId);
@@ -145,17 +153,57 @@ export class WorkflowRunner {
   }
 
   // Thực thi nghiệp vụ của đúng một bước, không đụng tới hook
+  // Thay giá trị tham chiếu ${secret:<name>} trong header; không resolve nếu không có tham chiếu
+  private async resolveHeaders(
+    headers: Record<string, string> | undefined,
+    userId: string | undefined,
+  ): Promise<Record<string, string> | undefined> {
+    if (!headers) return headers;
+    const entries = await Promise.all(
+      Object.entries(headers).map(
+        async ([name, value]) => [name, await this.resolveValue(value, userId)] as const,
+      ),
+    );
+    return Object.fromEntries(entries);
+  }
+
+  private async resolveValue(value: string, userId: string | undefined): Promise<string> {
+    const refs = [...value.matchAll(SECRET_REF)]
+      .map((match) => match[1])
+      .filter((name): name is string => name !== undefined);
+    if (refs.length === 0) return value;
+    if (!userId || !this.secrets) {
+      throw new StepExecutionError(
+        'Không resolve được ${secret:...}: thiếu userId hoặc secret resolver.',
+        false,
+      );
+    }
+    let resolved = value;
+    for (const name of new Set(refs)) {
+      try {
+        const secret = await this.secrets.resolve(userId, name);
+        resolved = resolved.split(`\${secret:${name}}`).join(secret);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        // Secret thiếu/hỏng là lỗi cấu hình, retry không giúp gì (ADR-007)
+        throw new StepExecutionError(`Không resolve được secret "${name}": ${message}`, false);
+      }
+    }
+    return resolved;
+  }
+
   private async executeStep(
     step: SnapshotStep,
     outputs: Record<string, unknown>,
     signal?: AbortSignal,
+    userId?: string,
   ): Promise<StepOutcome> {
     switch (step.type) {
       case 'http': {
         const res = await this.httpClient.request({
           method: step.config.method,
           url: step.config.url,
-          headers: step.config.headers,
+          headers: await this.resolveHeaders(step.config.headers, userId),
           body: step.config.body,
           timeoutMs: step.config.timeoutMs ?? 5_000,
           signal,

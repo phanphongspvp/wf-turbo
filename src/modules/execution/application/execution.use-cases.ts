@@ -56,6 +56,7 @@ export class ExecutionUseCases {
 
     const snapshot: WorkflowSnapshot = {
       workflowId: wf.id,
+      userId: wf.userId,
       name: wf.name,
       version: wf.version,
       steps: wf.steps,

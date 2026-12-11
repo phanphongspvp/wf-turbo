@@ -55,6 +55,7 @@ const snapshotStepSchema = z.discriminatedUnion('type', [
 
 const workflowSnapshotSchema = z.object({
   workflowId: z.string(),
+  userId: z.string().optional(),
   name: z.string(),
   version: z.number(),
   steps: z.array(snapshotStepSchema),
