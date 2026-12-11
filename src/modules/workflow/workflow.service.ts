@@ -213,14 +213,9 @@ class WorkflowService {
           'Workflow vừa được cập nhật bởi yêu cầu khác. Hãy tải lại rồi thử lại.',
         );
       }
-
-      await tx.schedule.updateMany({
-        where: { workflowId },
-        data: { isActive: false },
-      });
     });
 
-    // Phá phụ thuộc vòng: Workflow phát event để Execution tự hủy job đang chạy
+    // Phá phụ thuộc vòng: event để Execution hủy job và Schedule tắt lịch của workflow này
     eventBus.emit('workflow.deleted', { workflowId, userId });
   }
 }

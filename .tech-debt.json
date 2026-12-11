@@ -39,7 +39,7 @@
       "locations": [
         "src/modules/execution/application/execution.use-cases.ts:212",
         "src/modules/execution/application/execution.use-cases.ts:287",
-        "src/modules/workflow/workflow.service.ts:224"
+        "src/modules/workflow/workflow.service.ts:219"
       ]
     },
     "swallowed-error": {
@@ -67,10 +67,8 @@
       "ref": "#15",
       "severity": "P2",
       "title": "Module truy cập bảng của module khác",
-      "count": 1,
-      "locations": [
-        "src/modules/workflow/workflow.service.ts:217"
-      ]
+      "count": 0,
+      "locations": []
     },
     "http-bypass-port": {
       "ref": "#16",

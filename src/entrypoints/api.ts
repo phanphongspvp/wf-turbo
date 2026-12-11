@@ -4,6 +4,8 @@ import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } fr
 import { ZodError } from 'zod';
 import { authRoutes } from '../modules/auth/index.js';
 import { executionRoutes } from '../modules/execution/index.js';
+// Đăng ký listener workflow.deleted của module Schedule (composition root)
+import '../modules/schedule/index.js';
 import { workflowRoutes } from '../modules/workflow/index.js';
 import { env } from '../shared/config/env.js';
 import { AppError } from '../shared/errors/app-error.js';
