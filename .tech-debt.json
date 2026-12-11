@@ -133,10 +133,8 @@
       "ref": "#22",
       "severity": "P2",
       "title": "Hack isDirectRun trong entrypoint",
-      "count": 1,
-      "locations": [
-        "src/entrypoints/api.ts:107"
-      ]
+      "count": 0,
+      "locations": []
     },
     "history-cascade": {
       "ref": "#25",
@@ -190,21 +188,6 @@
       "ref": "#18",
       "severity": "P2",
       "title": "API trả model Prisma thô (lộ deletedAt, lockVersion...)"
-    },
-    {
-      "ref": "#21",
-      "severity": "P2",
-      "title": "Validate đồ thị chỉ chặn self-loop, không chặn vòng A→B→A"
-    },
-    {
-      "ref": "#23",
-      "severity": "P3",
-      "title": "Cột status/type/policy VARCHAR không có CHECK constraint"
-    },
-    {
-      "ref": "#24",
-      "severity": "P3",
-      "title": "Index trùng idx_workflows_user_created và idx_workflows_user_active"
     }
   ]
 }

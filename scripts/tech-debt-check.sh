@@ -45,7 +45,7 @@ rule_swallowed_error() { src_rg -P '\(\)\s*=>\s*(undefined|\{\s*\})|catch\s*(\(\
 
 # #13 API không xử lý SIGTERM (không app.close / prisma.$disconnect)
 rule_api_no_graceful_shutdown() {
-  rg -q 'SIGTERM' src/entrypoints/api.ts || echo 'src/entrypoints/api.ts:1'
+  rg -q 'SIGTERM' src/entrypoints/server.ts || echo 'src/entrypoints/server.ts:1'
 }
 
 # #14 Không có rate limit cho API (login brute-force)
