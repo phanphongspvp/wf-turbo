@@ -2,10 +2,16 @@ import { AppError, ConflictError, NotFoundError } from '../../../shared/errors/a
 import { eventBus } from '../../../shared/events/event-bus.js';
 import { logger } from '../../../shared/logger/logger.js';
 import { canCancelExecution, canRetryExecution } from '../domain/execution-state.js';
-import type { ExecutionRecord, TriggerType, WorkflowSnapshot } from '../domain/execution-types.js';
+import type {
+  ExecutionRecord,
+  ExecutionStatus,
+  TriggerType,
+  WorkflowSnapshot,
+} from '../domain/execution-types.js';
 import type { WorkflowRunner } from '../domain/workflow-runner.js';
 import type {
   CreateExecutionParams,
+  ExecutionListPage,
   ExecutionRepository,
   JobQueue,
   WorkflowDefinitionProvider,
@@ -14,6 +20,9 @@ import type {
 const SHUTDOWN_MESSAGE = 'Worker shutdown, job được trả về hàng đợi.';
 
 export class ExecutionUseCases {
+  // ADR-003 §3.3: reaper không chạy mỗi vòng poll của mọi worker mà theo chu kỳ lease/2
+  private lastReapAt = 0;
+
   // Nhận WorkflowRunner đã lắp sẵn port (HTTP client, Clock) từ composition root (index.ts)
   constructor(
     private readonly repo: ExecutionRepository,
@@ -126,6 +135,47 @@ export class ExecutionUseCases {
     return cancelled;
   }
 
+  // Các query đọc đều kiểm tra quyền sở hữu qua port, không gọi thẳng service module Workflow
+  async getExecutionForUser(
+    executionId: string,
+    userId: string,
+  ): Promise<ExecutionRecord & { steps: unknown[] }> {
+    const execution = await this.repo.findByIdWithSteps(executionId);
+    if (!execution) {
+      throw new NotFoundError('Không tìm thấy Execution.');
+    }
+    await this.workflowProvider.assertOwnership(execution.workflowId, userId);
+    return execution;
+  }
+
+  async listWorkflowExecutionsForUser(params: {
+    workflowId: string;
+    userId: string;
+    cursor?: string;
+    limit: number;
+    status?: ExecutionStatus;
+  }): Promise<ExecutionListPage> {
+    await this.workflowProvider.assertOwnership(params.workflowId, params.userId);
+    return this.repo.listByWorkflow(params.workflowId, {
+      cursor: params.cursor,
+      limit: params.limit,
+      status: params.status,
+    });
+  }
+
+  async listExecutionLogsForUser(params: {
+    executionId: string;
+    userId: string;
+    limit: number;
+  }): Promise<unknown[]> {
+    const execution = await this.repo.findById(params.executionId);
+    if (!execution) {
+      throw new NotFoundError('Không tìm thấy Execution.');
+    }
+    await this.workflowProvider.assertOwnership(execution.workflowId, params.userId);
+    return this.repo.listLogs(params.executionId, params.limit);
+  }
+
   // ADR-003: REPLACE hủy execution đang hoạt động; FORBID/ALLOW để DB index quyết định
   private enqueue(params: CreateExecutionParams): Promise<ExecutionRecord> {
     return params.concurrencyPolicy === 'REPLACE'
@@ -135,7 +185,7 @@ export class ExecutionUseCases {
 
   // stopSignal: worker shutdown hết thời gian drain (ADR-004) → abort job rồi trả về PENDING
   async processNextJob(stopSignal?: AbortSignal): Promise<boolean> {
-    await this.reapExpiredLeases();
+    await this.reapExpiredLeasesIfDue();
 
     const job = await this.queue.claimNextPendingJob();
     if (!job) {
@@ -223,7 +273,14 @@ export class ExecutionUseCases {
     return () => clearInterval(timer);
   }
 
-  // Worker chết giữa chừng → job kẹt RUNNING; thu hồi trước mỗi lần claim
+  // Worker chết giữa chừng → job kẹt RUNNING; quét mỗi lease/2 là đủ (trễ thu hồi tối đa lease/2)
+  private async reapExpiredLeasesIfDue(): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastReapAt < this.queue.leaseMs / 2) return;
+    this.lastReapAt = now;
+    await this.reapExpiredLeases();
+  }
+
   private async reapExpiredLeases(): Promise<void> {
     const reaped = await this.queue.reapExpiredLeases();
     for (const job of reaped) {

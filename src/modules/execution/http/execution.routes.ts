@@ -1,10 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { NotFoundError } from '../../../shared/errors/app-error.js';
 import { getAuthUser, requireAuth } from '../../auth/index.js';
-import { workflowService } from '../../workflow/index.js';
 import type { ExecutionUseCases } from '../application/execution.use-cases.js';
-import type { ExecutionRepository } from '../application/ports.js';
 import type { ExecutionRecord } from '../domain/execution-types.js';
 
 const idParamSchema = z.object({ id: z.string().uuid('ID không hợp lệ') });
@@ -71,51 +68,45 @@ function registerCommandRoutes(app: FastifyInstance, useCases: ExecutionUseCases
   });
 }
 
-// Query: chỉ đọc, kiểm tra quyền sở hữu rồi đọc thẳng repository
-function registerQueryRoutes(app: FastifyInstance, repo: ExecutionRepository): void {
+// Query: chỉ đọc, đi qua use-case để kiểm tra quyền sở hữu qua port (không gọi thẳng module khác)
+function registerQueryRoutes(app: FastifyInstance, useCases: ExecutionUseCases): void {
   app.get('/workflows/:id/executions', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
-    // Xác minh quyền sở hữu workflow
-    await workflowService.getDefinition(id, getAuthUser(request).sub);
-
     const { cursor, limit, status } = listQuerySchema.parse(request.query);
 
-    const page = await repo.listByWorkflow(id, { cursor, limit, status });
+    const page = await useCases.listWorkflowExecutionsForUser({
+      workflowId: id,
+      userId: getAuthUser(request).sub,
+      cursor,
+      limit,
+      status,
+    });
 
     return reply.status(200).send(page);
   });
 
   app.get('/executions/:id', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
-    const execution = await repo.findByIdWithSteps(id);
-    if (!execution) {
-      throw new NotFoundError('Không tìm thấy Execution.');
-    }
-
-    // Kiểm tra user có quyền sở hữu workflow của execution này
-    await workflowService.getDefinition(execution.workflowId, getAuthUser(request).sub);
-
+    const execution = await useCases.getExecutionForUser(id, getAuthUser(request).sub);
     return reply.status(200).send(execution);
   });
 
   app.get('/executions/:id/logs', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
-    const execution = await repo.findById(id);
-    if (!execution) {
-      throw new NotFoundError('Không tìm thấy Execution.');
-    }
-    await workflowService.getDefinition(execution.workflowId, getAuthUser(request).sub);
-
     const { limit } = logsQuerySchema.parse(request.query);
-    const logs = await repo.listLogs(id, limit);
+    const logs = await useCases.listExecutionLogsForUser({
+      executionId: id,
+      userId: getAuthUser(request).sub,
+      limit,
+    });
     return reply.status(200).send({ data: logs });
   });
 }
 
-export function createExecutionRoutes(useCases: ExecutionUseCases, repo: ExecutionRepository) {
+export function createExecutionRoutes(useCases: ExecutionUseCases) {
   return async function executionRoutes(app: FastifyInstance): Promise<void> {
     app.addHook('preHandler', requireAuth);
     registerCommandRoutes(app, useCases);
-    registerQueryRoutes(app, repo);
+    registerQueryRoutes(app, useCases);
   };
 }

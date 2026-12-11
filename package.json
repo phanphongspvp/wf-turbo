@@ -7,6 +7,9 @@
     "dev:api": "tsx watch src/entrypoints/api.ts",
     "dev:worker": "tsx watch src/entrypoints/worker.ts",
     "build": "tsc --noEmit",
+    "build:prod": "tsc",
+    "start": "node dist/entrypoints/api.js",
+    "start:worker": "node dist/entrypoints/worker.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint",
@@ -21,6 +24,7 @@
   },
   "dependencies": {
     "@fastify/jwt": "^10.2.9",
+    "@fastify/rate-limit": "^11.3.0",
     "@prisma/client": "^6.6.0",
     "bcryptjs": "^3.0.2",
     "fastify": "^5.3.2",

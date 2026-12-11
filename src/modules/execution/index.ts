@@ -20,7 +20,7 @@ export const executionUseCases = new ExecutionUseCases(
   runner,
 );
 
-export const executionRoutes = createExecutionRoutes(executionUseCases, executionRepo);
+export const executionRoutes = createExecutionRoutes(executionUseCases);
 
 // Phá phụ thuộc vòng (Bài 3): lắng nghe event workflow.deleted để tự hủy execution đang hoạt động
 eventBus.on<{ workflowId: string }>('workflow.deleted', async ({ workflowId }) => {

@@ -83,6 +83,24 @@ export const workflowInputSchema = z
         }
       }
     });
+
+    const cycle = findCycle(data.steps);
+    if (cycle) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['steps'],
+        message: `Workflow có vòng lặp: ${cycle.join(' → ')}`,
+      });
+    }
+
+    for (const key of findUnreachableKeys(data.steps)) {
+      const index = data.steps.findIndex((step) => step.stepKey === key);
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['steps', index, 'stepKey'],
+        message: `Bước "${key}" không thể tới được từ bước đầu tiên`,
+      });
+    }
   });
 
 type WorkflowStepInput = z.infer<typeof workflowStepInputSchema>;
@@ -102,6 +120,67 @@ function validateTarget(stepKey: string, targetKey: string | null, keys: Set<str
   if (targetKey === stepKey) return `Bước "${stepKey}" không thể tự trỏ vào chính nó`;
   if (!keys.has(targetKey)) return `Bước đích "${targetKey}" không tồn tại trong workflow`;
   return null;
+}
+
+// Cạnh đi ra của mỗi stepKey; bỏ self-loop vì validateTarget đã báo lỗi riêng
+function buildEdges(steps: WorkflowStepInput[]): Map<string, string[]> {
+  const edges = new Map<string, string[]>();
+  for (const step of steps) {
+    edges.set(
+      step.stepKey,
+      getTargets(step)
+        .map((target) => target.key)
+        .filter((key): key is string => key !== null && key !== step.stepKey),
+    );
+  }
+  return edges;
+}
+
+// DFS 3 màu: trả chuỗi vòng lặp (vd: A → B → A) hoặc null
+function findCycle(steps: WorkflowStepInput[]): string[] | null {
+  const edges = buildEdges(steps);
+  const visiting: string[] = [];
+  const visited = new Set<string>();
+
+  const visit = (key: string): string[] | null => {
+    const cycleStart = visiting.indexOf(key);
+    if (cycleStart !== -1) return [...visiting.slice(cycleStart), key];
+    if (visited.has(key)) return null;
+
+    visiting.push(key);
+    for (const next of edges.get(key) ?? []) {
+      const cycle = visit(next);
+      if (cycle) return cycle;
+    }
+    visiting.pop();
+    visited.add(key);
+    return null;
+  };
+
+  for (const step of steps) {
+    const cycle = visit(step.stepKey);
+    if (cycle) return cycle;
+  }
+  return null;
+}
+
+// Duyệt từ bước đầu tiên (runner luôn bắt đầu ở steps[0]); trả các stepKey không tới được
+function findUnreachableKeys(steps: WorkflowStepInput[]): string[] {
+  const first = steps[0];
+  if (!first) return [];
+
+  const edges = buildEdges(steps);
+  const reachable = new Set<string>();
+  const queue = [first.stepKey];
+
+  for (let i = 0; i < queue.length; i++) {
+    const key = queue[i];
+    if (key === undefined || reachable.has(key)) continue;
+    reachable.add(key);
+    queue.push(...(edges.get(key) ?? []));
+  }
+
+  return [...new Set(steps.map((step) => step.stepKey))].filter((key) => !reachable.has(key));
 }
 
 export type WorkflowInput = z.infer<typeof workflowInputSchema>;

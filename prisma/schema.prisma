@@ -36,7 +36,7 @@ model Workflow {
   schedules  Schedule[]
   executions Execution[]
 
-  @@index([userId, createdAt(sort: Desc)], map: "idx_workflows_user_created")
+  // Partial index idx_workflows_user_active (deleted_at IS NULL) đã phủ truy vấn list của user
   @@map("workflows")
 }
 

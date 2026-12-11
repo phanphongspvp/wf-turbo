@@ -64,6 +64,39 @@ describe('Workflow Zod Schema (Hybrid SQL + JSONB validation)', () => {
       ['steps.1.stepKey', 'stepKey "a" bị trùng lặp'],
       ['steps.0.nextStepKey', 'Bước "a" không thể tự trỏ vào chính nó'],
       ['steps.2.onFalseStepKey', 'Bước đích "ghost" không tồn tại trong workflow'],
+      ['steps.2.stepKey', 'Bước "c" không thể tới được từ bước đầu tiên'],
+    ]);
+  });
+
+  it('từ chối vòng lặp A → B → A', () => {
+    const parsed = workflowInputSchema.safeParse({
+      name: 'Cycle',
+      steps: [
+        { stepKey: 'a', type: 'delay', config: { durationMs: 100 }, nextStepKey: 'b' },
+        { stepKey: 'b', type: 'delay', config: { durationMs: 100 }, nextStepKey: 'a' },
+      ],
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues.map((i) => i.message)).toContain(
+      'Workflow có vòng lặp: a → b → a',
+    );
+  });
+
+  it('từ chối bước không thể tới được từ bước đầu tiên', () => {
+    const parsed = workflowInputSchema.safeParse({
+      name: 'Unreachable',
+      steps: [
+        { stepKey: 'start', type: 'delay', config: { durationMs: 100 }, nextStepKey: null },
+        { stepKey: 'orphan', type: 'delay', config: { durationMs: 100 }, nextStepKey: null },
+      ],
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues).toEqual([
+      {
+        code: 'custom',
+        path: ['steps', 1, 'stepKey'],
+        message: 'Bước "orphan" không thể tới được từ bước đầu tiên',
+      },
     ]);
   });
 

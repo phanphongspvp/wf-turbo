@@ -1,4 +1,5 @@
 import fastifyJwt from '@fastify/jwt';
+import fastifyRateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { authRoutes } from '../modules/auth/index.js';
@@ -16,6 +17,14 @@ export function buildApp() {
   });
 
   app.register(fastifyJwt, { secret: env.JWT_SECRET, sign: { expiresIn: env.JWT_EXPIRES_IN } });
+
+  // Rate limit chống brute-force: bật theo từng route (config.rateLimit), mặc định tắt
+  app.register(fastifyRateLimit, {
+    global: false,
+    // Plugin ném giá trị trả về vào error handler → dùng AppError để giữ khuôn lỗi chuẩn
+    errorResponseBuilder: (_request, context) =>
+      new AppError(429, 'RATE_LIMITED', `Quá nhiều yêu cầu. Vui lòng thử lại sau ${context.after}.`),
+  });
 
   app.setErrorHandler(errorHandler);
   app.setNotFoundHandler(notFoundHandler);

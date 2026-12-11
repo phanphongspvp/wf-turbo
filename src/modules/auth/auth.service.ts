@@ -10,6 +10,10 @@ export interface AuthUserDTO {
   createdAt: Date;
 }
 
+// bcrypt hash của một mật khẩu ngẫu nhiên cố định: dùng để tiêu tốn cùng thời gian khi
+// email không tồn tại, tránh lộ email qua chênh lệch thời gian phản hồi.
+const DUMMY_PASSWORD_HASH = '$2b$10$lFeJ9BQkHEP966Jaf8bkxeW.Vyy.CZJkocKJFBlBJwLntjjAXWE12';
+
 export class AuthService {
   async register(input: AuthCredentialsInput): Promise<AuthUserDTO> {
     const existing = await prisma.user.findUnique({ where: { email: input.email } });
@@ -38,6 +42,8 @@ export class AuthService {
   async verifyCredentials(input: AuthCredentialsInput): Promise<AuthUserDTO> {
     const user = await prisma.user.findUnique({ where: { email: input.email } });
     if (!user) {
+      // So sánh với hash giả để thời gian phản hồi không tiết lộ email có tồn tại hay không
+      await bcrypt.compare(input.password, DUMMY_PASSWORD_HASH);
       throw new UnauthorizedError('Email hoặc mật khẩu không đúng.');
     }
 

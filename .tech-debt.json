@@ -40,9 +40,9 @@
       "title": "Phát event in-process, không outbox",
       "count": 3,
       "locations": [
-        "src/modules/execution/application/execution.use-cases.ts:162",
-        "src/modules/execution/application/execution.use-cases.ts:230",
-        "src/modules/workflow/workflow.service.ts:192"
+        "src/modules/execution/application/execution.use-cases.ts:212",
+        "src/modules/execution/application/execution.use-cases.ts:287",
+        "src/modules/workflow/workflow.service.ts:224"
       ]
     },
     "swallowed-error": {
@@ -63,10 +63,8 @@
       "ref": "#14",
       "severity": "P1",
       "title": "Không có rate limit",
-      "count": 1,
-      "locations": [
-        "package.json:1"
-      ]
+      "count": 0,
+      "locations": []
     },
     "cross-module-table-access": {
       "ref": "#15",
@@ -74,19 +72,15 @@
       "title": "Module truy cập bảng của module khác",
       "count": 1,
       "locations": [
-        "src/modules/workflow/workflow.service.ts:185"
+        "src/modules/workflow/workflow.service.ts:217"
       ]
     },
     "http-bypass-port": {
       "ref": "#16",
       "severity": "P2",
       "title": "Tầng HTTP gọi thẳng service module khác",
-      "count": 3,
-      "locations": [
-        "src/modules/execution/http/execution.routes.ts:107",
-        "src/modules/execution/http/execution.routes.ts:79",
-        "src/modules/execution/http/execution.routes.ts:96"
-      ]
+      "count": 0,
+      "locations": []
     },
     "unsafe-type-cast": {
       "ref": "#17",
@@ -106,7 +100,7 @@
         "src/modules/execution/infrastructure/prisma-execution.repository.ts:51",
         "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:34",
         "src/modules/execution/infrastructure/prisma-execution-step.writes.ts:47",
-        "src/modules/workflow/workflow.service.ts:138",
+        "src/modules/workflow/workflow.service.ts:149",
         "src/modules/workflow/workflow.service.ts:24",
         "src/modules/workflow/workflow.service.ts:35",
         "src/modules/workflow/workflow.service.ts:45",
@@ -119,7 +113,7 @@
       "title": "Export không được dùng (dead code)",
       "count": 7,
       "locations": [
-        "src/modules/auth/auth.service.ts:13",
+        "src/modules/auth/auth.service.ts:17",
         "src/modules/execution/domain/condition-evaluator.ts:6",
         "src/modules/execution/domain/execution-state.ts:11",
         "src/modules/workflow/workflow.schema.ts:50",
@@ -141,7 +135,7 @@
       "title": "Hack isDirectRun trong entrypoint",
       "count": 1,
       "locations": [
-        "src/entrypoints/api.ts:98"
+        "src/entrypoints/api.ts:107"
       ]
     },
     "history-cascade": {
@@ -158,10 +152,8 @@
       "ref": "#27",
       "severity": "P3",
       "title": "Không có CI",
-      "count": 1,
-      "locations": [
-        ".gitlab-ci.yml:0"
-      ]
+      "count": 0,
+      "locations": []
     },
     "untested-source": {
       "ref": "#28",
@@ -174,10 +166,8 @@
       "ref": "#29",
       "severity": "P3",
       "title": "Không có lệnh start production",
-      "count": 1,
-      "locations": [
-        "package.json:1"
-      ]
+      "count": 0,
+      "locations": []
     }
   },
   "manual": [
@@ -195,11 +185,6 @@
       "ref": "#8",
       "severity": "P1",
       "title": "max_attempts không được kiểm tra, next_retry_at không được set"
-    },
-    {
-      "ref": "#10",
-      "severity": "P1",
-      "title": "Update workflow bị lost update, check tồn tại nằm ngoài transaction"
     },
     {
       "ref": "#18",
@@ -220,11 +205,6 @@
       "ref": "#24",
       "severity": "P3",
       "title": "Index trùng idx_workflows_user_created và idx_workflows_user_active"
-    },
-    {
-      "ref": "#26",
-      "severity": "P3",
-      "title": "Reaper chạy ở mọi vòng poll của mọi worker"
     }
   ]
 }

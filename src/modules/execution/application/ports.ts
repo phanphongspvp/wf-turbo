@@ -103,6 +103,8 @@ export interface WorkflowDefinitionProvider {
     concurrencyPolicy: ConcurrencyPolicy;
     steps: SnapshotStep[];
   }>;
+  /** Chỉ kiểm tra quyền sở hữu (nhẹ hơn load cả definition), ném NotFoundError nếu không sở hữu. */
+  assertOwnership(workflowId: string, userId: string): Promise<void>;
 }
 
 export type { RunnerClock, RunnerHttpClient };

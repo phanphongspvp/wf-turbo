@@ -1,6 +1,6 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/db/prisma.js';
-import { NotFoundError } from '../../shared/errors/app-error.js';
+import { ConflictError, NotFoundError } from '../../shared/errors/app-error.js';
 import { eventBus } from '../../shared/events/event-bus.js';
 import type { ConcurrencyPolicy, WorkflowDefinitionDTO, WorkflowStepDTO } from './workflow.dto.js';
 import type { WorkflowInput } from './workflow.schema.js';
@@ -112,6 +112,17 @@ export class WorkflowService {
     return wf;
   }
 
+  // Kiểm tra quyền sở hữu nhẹ (chỉ select id) — dùng cho các endpoint chỉ đọc của module khác
+  async assertOwnership(workflowId: string, userId: string): Promise<void> {
+    const owned = await prisma.workflow.findFirst({
+      where: { id: workflowId, userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!owned) {
+      throw new NotFoundError('Không tìm thấy Workflow.');
+    }
+  }
+
   // Public interface cho module Execution: chỉ trả về DTO, không lộ Prisma model
   async getDefinition(workflowId: string, userId?: string): Promise<WorkflowDefinitionDTO> {
     const wf = await prisma.workflow.findFirst({
@@ -140,48 +151,69 @@ export class WorkflowService {
     };
   }
 
+  // Optimistic lock §10: đọc version TRONG transaction rồi đưa version vào WHERE.
+  // Hai request sửa đồng thời: request sau nhận 409 thay vì ghi đè im lặng (lost update).
   async update(userId: string, workflowId: string, input: WorkflowInput) {
-    const existing = await prisma.workflow.findFirst({
-      where: { id: workflowId, userId, deletedAt: null },
-    });
-    if (!existing) {
-      throw new NotFoundError('Không tìm thấy Workflow.');
-    }
-
     return prisma.$transaction(async (tx) => {
-      await tx.workflowStep.deleteMany({ where: { workflowId } });
-      return tx.workflow.update({
-        where: { id: workflowId },
-        data: {
-          name: input.name,
-          description: input.description ?? null,
-          isActive: input.isActive,
-          concurrencyPolicy: input.concurrencyPolicy,
-          version: { increment: 1 },
-          steps: {
-            create: buildStepCreateData(input.steps),
-          },
-        },
-        include: {
-          steps: { orderBy: { position: 'asc' } },
-        },
+      const existing = await tx.workflow.findFirst({
+        where: { id: workflowId, userId, deletedAt: null },
       });
+      if (!existing) {
+        throw new NotFoundError('Không tìm thấy Workflow.');
+      }
+
+      // Xóa steps cũ trước; nếu update sau đó vấp version conflict thì transaction rollback
+      await tx.workflowStep.deleteMany({ where: { workflowId } });
+
+      try {
+        return await tx.workflow.update({
+          where: { id: workflowId, version: existing.version },
+          data: {
+            name: input.name,
+            description: input.description ?? null,
+            isActive: input.isActive,
+            concurrencyPolicy: input.concurrencyPolicy,
+            version: { increment: 1 },
+            steps: {
+              create: buildStepCreateData(input.steps),
+            },
+          },
+          include: {
+            steps: { orderBy: { position: 'asc' } },
+          },
+        });
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+          throw new ConflictError(
+            'WORKFLOW_VERSION_CONFLICT',
+            'Workflow vừa được cập nhật bởi yêu cầu khác. Hãy tải lại rồi thử lại.',
+          );
+        }
+        throw err;
+      }
     });
   }
 
   async softDelete(userId: string, workflowId: string): Promise<void> {
-    const existing = await prisma.workflow.findFirst({
-      where: { id: workflowId, userId, deletedAt: null },
-    });
-    if (!existing) {
-      throw new NotFoundError('Không tìm thấy Workflow.');
-    }
-
     await prisma.$transaction(async (tx) => {
-      await tx.workflow.update({
-        where: { id: workflowId },
+      const existing = await tx.workflow.findFirst({
+        where: { id: workflowId, userId, deletedAt: null },
+      });
+      if (!existing) {
+        throw new NotFoundError('Không tìm thấy Workflow.');
+      }
+
+      const updated = await tx.workflow.updateMany({
+        where: { id: workflowId, version: existing.version, deletedAt: null },
         data: { deletedAt: new Date(), isActive: false },
       });
+      if (updated.count === 0) {
+        throw new ConflictError(
+          'WORKFLOW_VERSION_CONFLICT',
+          'Workflow vừa được cập nhật bởi yêu cầu khác. Hãy tải lại rồi thử lại.',
+        );
+      }
+
       await tx.schedule.updateMany({
         where: { workflowId },
         data: { isActive: false },
