@@ -8,6 +8,7 @@ function execution(id: string, status: ExecutionStatus, createdAt: string): Exec
   return {
     id,
     workflowId: 'wf',
+    workflowName: 'WF',
     workflowVersion: 1,
     triggerType: 'manual',
     status,

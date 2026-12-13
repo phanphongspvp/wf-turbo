@@ -41,18 +41,18 @@ export function DashboardPage() {
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic title="Đang hoạt động" value={summary.active} loading={executions.isLoading} />
+            <Statistic title="Đang hoạt động (100 gần nhất)" value={summary.active} loading={executions.isLoading} />
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic title="Execution 24h" value={summary.last24h} loading={executions.isLoading} />
+            <Statistic title="Execution 24h (100 gần nhất)" value={summary.last24h} loading={executions.isLoading} />
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Thất bại 24h"
+              title="Thất bại 24h (100 gần nhất)"
               value={summary.failed24h}
               valueStyle={{ color: summary.failed24h > 0 ? '#cf1322' : undefined }}
               loading={executions.isLoading}
@@ -61,12 +61,12 @@ export function DashboardPage() {
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic title="Workflow" value={workflows.data?.data.length ?? 0} loading={workflows.isLoading} />
+            <Statistic title="Workflow (tối đa 100)" value={workflows.data?.data.length ?? 0} loading={workflows.isLoading} />
           </Card>
         </Col>
       </Row>
 
-      <Card size="small" title="Execution gần đây (100 bản ghi mới nhất)">
+      <Card size="small" title="20 execution gần nhất">
         <ExecutionTable executions={summary.recent} loading={executions.isLoading} />
       </Card>
     </Space>

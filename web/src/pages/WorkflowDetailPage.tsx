@@ -43,7 +43,6 @@ export function WorkflowDetailPage() {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.pagination.hasMore ? last.pagination.nextCursor : undefined),
     enabled: Boolean(id),
-    refetchInterval: 3000,
   });
 
   const run = useMutation({
@@ -138,7 +137,9 @@ export function WorkflowDetailPage() {
               onChange={(value) => setStatus(value)}
               options={statuses.map((value) => ({ value, label: value }))}
             />
-            <Button onClick={() => void executions.refetch()}>Làm mới</Button>
+            <Button onClick={() => void queryClient.resetQueries({ queryKey: ['executions', 'workflow', id, status] })}>
+              Làm mới
+            </Button>
           </Space>
         }
       >

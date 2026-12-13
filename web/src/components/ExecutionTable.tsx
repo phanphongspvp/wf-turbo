@@ -12,6 +12,12 @@ interface Props {
 export function ExecutionTable({ executions, loading }: Props) {
   const columns: ColumnsType<ExecutionSummary> = [
     {
+      title: 'Workflow',
+      dataIndex: 'workflowName',
+      width: 180,
+      render: (name: string, row) => <Link to={`/workflows/${row.workflowId}`}>{name}</Link>,
+    },
+    {
       title: 'Execution',
       dataIndex: 'id',
       render: (id: string) => <Link to={`/executions/${id}`}>{id.slice(0, 8)}</Link>,
@@ -33,10 +39,10 @@ export function ExecutionTable({ executions, loading }: Props) {
       render: (_, row) => `${row.attempts} / ${row.failureCount}`,
     },
     {
-      title: 'Bắt đầu',
-      dataIndex: 'startedAt',
+      title: 'Bắt đầu / tạo',
+      key: 'startedAt',
       width: 170,
-      render: (value: string | null) => formatDateTime(value),
+      render: (_, row) => formatDateTime(row.startedAt ?? row.createdAt),
     },
     {
       title: 'Thời lượng',

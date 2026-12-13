@@ -11,16 +11,26 @@ function ok(body: unknown, status = 200): Response {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe('workflow/execution API', () => {
-  it('listWorkflows gọi GET với limit', async () => {
+  it('listWorkflows gọi GET với limit và gắn token từ session', async () => {
+    localStorage.setItem(
+      'wf.session',
+      JSON.stringify({
+        accessToken: 'tok',
+        user: { id: 'u1', email: 'a@b.com', createdAt: '2026-01-01T00:00:00.000Z' },
+      }),
+    );
     const fetchMock = vi.fn().mockResolvedValue(ok({ data: [] }));
     vi.stubGlobal('fetch', fetchMock);
 
     await listWorkflows(50);
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/workflows?limit=50');
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/v1/workflows?limit=50');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
   });
 
   it('createWorkflow POST JSON body', async () => {

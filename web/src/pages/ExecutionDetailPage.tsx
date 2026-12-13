@@ -17,9 +17,8 @@ import { cancelExecution, getExecution, listLogs, retryExecution } from '../api/
 import { ApiError } from '../api/client';
 import type { ExecutionStep } from '../api/types';
 import { JsonView } from '../components/JsonView';
+import { canCancel, canRetry } from '../lib/execution-actions';
 import { formatDateTime, formatDuration, statusColor } from '../lib/format';
-
-const isActive = (status: string) => status === 'PENDING' || status === 'RUNNING';
 
 export function ExecutionDetailPage() {
   const { id } = useParams();
@@ -33,7 +32,7 @@ export function ExecutionDetailPage() {
     enabled: Boolean(id),
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      return status && isActive(status) ? 2000 : false;
+      return status && canCancel(status) ? 2000 : false;
     },
   });
 
@@ -41,13 +40,12 @@ export function ExecutionDetailPage() {
     queryKey: ['execution', id, 'logs'],
     queryFn: () => listLogs(id as string),
     enabled: Boolean(id),
-    refetchInterval: () => (execution.data && isActive(execution.data.status) ? 2000 : false),
+    refetchInterval: () => (execution.data && canCancel(execution.data.status) ? 2000 : false),
   });
 
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['execution', id] }),
-      queryClient.invalidateQueries({ queryKey: ['execution', id, 'logs'] }),
       queryClient.invalidateQueries({ queryKey: ['executions'] }),
     ]);
   };
@@ -129,12 +127,12 @@ export function ExecutionDetailPage() {
           <Button onClick={() => void refresh()} loading={execution.isFetching}>
             Làm mới
           </Button>
-          {data.status === 'FAILED' ? (
+          {canRetry(data.status) ? (
             <Button type="primary" loading={retry.isPending} onClick={() => retry.mutate()}>
               Retry
             </Button>
           ) : null}
-          {isActive(data.status) ? (
+          {canCancel(data.status) ? (
             <Popconfirm
               title="Hủy execution?"
               okText="Hủy execution"
@@ -179,7 +177,7 @@ export function ExecutionDetailPage() {
         />
       </Card>
 
-      <Card size="small" title="Log (tối đa 200 dòng đầu)">
+      <Card size="small" title="Log (200 dòng gần nhất)">
         {logs.error ? (
           <Alert
             type="error"

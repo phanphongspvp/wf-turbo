@@ -29,8 +29,23 @@ export function StepCard({ field, index, total, form, stepKeys, onRemove, onMove
     const steps = (form.getFieldValue('steps') as StepFormValue[] | undefined) ?? [];
     const existing = steps.map((step) => step.stepKey).filter((key) => key !== current.stepKey);
     const replacement = defaultStep(next, existing);
+    // Giữ cạnh nối hiện có để đổi loại bước không làm đứt graph
+    const preserved =
+      next === 'condition'
+        ? {
+            onTrueStepKey: current.onTrueStepKey ?? current.nextStepKey ?? null,
+            onFalseStepKey: current.onFalseStepKey ?? null,
+            nextStepKey: null,
+          }
+        : {
+            nextStepKey:
+              current.nextStepKey ?? (current.type === 'condition' ? current.onTrueStepKey : null) ?? null,
+            onTrueStepKey: null,
+            onFalseStepKey: null,
+          };
     form.setFieldValue(['steps', field.name], {
       ...replacement,
+      ...preserved,
       stepKey: current.stepKey ?? replacement.stepKey,
     });
   };

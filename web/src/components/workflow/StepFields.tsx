@@ -90,7 +90,20 @@ function ConditionFields({ name }: { name: number }) {
       <Form.Item
         label="Value"
         name={[name, 'condition', 'value']}
-        rules={[{ required: true, message: 'Nhập value' }]}
+        rules={[
+          { required: true, message: 'Nhập value' },
+          ({ getFieldValue }) => ({
+            validator: async (_rule, value) => {
+              const valueType = getFieldValue([name, 'condition', 'valueType']);
+              if (valueType === 'number' && (value === '' || Number.isNaN(Number(value)))) {
+                throw new Error('Value phải là số');
+              }
+              if (valueType === 'boolean' && value !== true && value !== false && !['true', 'false'].includes(String(value))) {
+                throw new Error('Value phải là true/false');
+              }
+            },
+          }),
+        ]}
       >
         <Input placeholder="200" style={{ width: 160 }} />
       </Form.Item>

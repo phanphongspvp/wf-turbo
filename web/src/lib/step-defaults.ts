@@ -31,3 +31,19 @@ export function defaultStep(type: StepType, existing: string[]): StepFormValue {
     onFalseStepKey: null,
   };
 }
+
+export interface AppendPlan {
+  step: StepFormValue;
+  linkIndex: number | null;
+}
+
+/** Thêm bước HTTP mới; tự nối từ bước cuối nếu bước đó chỉ có một nhánh và chưa nối. */
+export function planAppend(steps: StepFormValue[]): AppendPlan {
+  const step = defaultStep('http', steps.map((item) => item.stepKey));
+  const linkIndex = steps.length > 0 ? steps.length - 1 : null;
+  const last = linkIndex === null ? undefined : steps[linkIndex];
+  return {
+    step,
+    linkIndex: last && last.type !== 'condition' && !last.nextStepKey ? linkIndex : null,
+  };
+}

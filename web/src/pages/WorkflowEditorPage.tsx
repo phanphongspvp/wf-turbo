@@ -7,7 +7,7 @@ import { ApiError } from '../api/client';
 import type { ConcurrencyPolicy } from '../api/types';
 import { JsonPreview } from '../components/workflow/JsonPreview';
 import { StepCard } from '../components/workflow/StepCard';
-import { defaultStep } from '../lib/step-defaults';
+import { defaultStep, planAppend } from '../lib/step-defaults';
 import { validateWorkflowGraph, type GraphIssue } from '../lib/workflow-graph';
 import {
   toFormValues,
@@ -161,10 +161,9 @@ export function WorkflowEditorPage() {
           {(fields, { add, remove, move }) => {
             const addStep = () => {
               const current = (form.getFieldValue('steps') as StepFormValue[] | undefined) ?? [];
-              const next = defaultStep('http', current.map((step) => step.stepKey));
-              const last = current[current.length - 1];
-              if (last && last.type !== 'condition' && !last.nextStepKey) {
-                form.setFieldValue(['steps', current.length - 1, 'nextStepKey'], next.stepKey);
+              const { step: next, linkIndex } = planAppend(current);
+              if (linkIndex !== null) {
+                form.setFieldValue(['steps', linkIndex, 'nextStepKey'], next.stepKey);
               }
               add(next);
             };

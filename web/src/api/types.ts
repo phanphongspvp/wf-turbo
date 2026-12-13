@@ -56,6 +56,7 @@ export type ExecutionStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | '
 export interface ExecutionSummary {
   id: string;
   workflowId: string;
+  workflowName: string;
   workflowVersion: number;
   triggerType: 'manual' | 'schedule' | 'retry';
   status: ExecutionStatus;

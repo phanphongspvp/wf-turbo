@@ -1,3 +1,5 @@
+import { tokenStore } from '../auth/token';
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 
 export interface ApiErrorDetail {
@@ -69,7 +71,8 @@ async function parseError(response: Response): Promise<ApiError> {
 }
 
 export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
-  const { token, headers, body, ...rest } = init;
+  const { token: explicitToken, headers, body, ...rest } = init;
+  const token = explicitToken === undefined ? tokenStore.get() : explicitToken;
   const response = await fetch(`${API_BASE}${path}`, {
     ...rest,
     body,

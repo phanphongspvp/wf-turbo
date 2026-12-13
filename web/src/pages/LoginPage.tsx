@@ -79,7 +79,14 @@ export function LoginPage() {
           </Button>
         </Form>
 
-        <Button type="link" block onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+        <Button
+          type="link"
+          block
+          onClick={() => {
+            setMode(mode === 'login' ? 'register' : 'login');
+            setError(null);
+          }}
+        >
           {mode === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}
         </Button>
       </Card>
