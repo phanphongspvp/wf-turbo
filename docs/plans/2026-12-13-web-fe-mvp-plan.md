@@ -120,11 +120,11 @@
   ```
 - Token JWT decode `exp` (base64url) để `isValid()`.
 
-- [ ] **Step 1: Viết test fail** — `token.test.ts`: set → get/user; token hết hạn (`exp` quá khứ) → `isValid()` false; clear → null. `client.test.ts`: mock `fetch` trả lỗi `{error:{code,message,requestId}}` → `apiFetch` ném `ApiError` đúng field; 401 gọi handler; header `Authorization` được gắn.
-- [ ] **Step 2: Chạy, xác nhận FAIL** — `npm --prefix web test` → FAIL vì module chưa có.
-- [ ] **Step 3: Implement** — client tự parse JSON, ném `ApiError`; 204 trả `undefined`; token lưu key `wf.session`.
-- [ ] **Step 4: Chạy, xác nhận PASS** — `npm --prefix web test` → PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(web): API client and session storage"`.
+- [x] **Step 1: Viết test fail** — `token.test.ts`: set → get/user; token hết hạn (`exp` quá khứ) → `isValid()` false; clear → null. `client.test.ts`: mock `fetch` trả lỗi `{error:{code,message,requestId}}` → `apiFetch` ném `ApiError` đúng field; 401 gọi handler; header `Authorization` được gắn.
+- [x] **Step 2: Chạy, xác nhận FAIL** — `npm --prefix web test` → FAIL vì module chưa có.
+- [x] **Step 3: Implement** — client tự parse JSON, ném `ApiError`; 204 trả `undefined`; token lưu key `wf.session`.
+- [x] **Step 4: Chạy, xác nhận PASS** — `npm --prefix web test` → PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(web): API client and session storage"`.
 
 ### Task 6: App shell, router, login
 
