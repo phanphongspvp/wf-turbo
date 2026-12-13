@@ -9,6 +9,7 @@ import { tokenStore } from './auth/token';
 import { AppLayout } from './components/AppLayout';
 import { PagePlaceholder } from './components/PagePlaceholder';
 import { LoginPage } from './pages/LoginPage';
+import { WorkflowEditorPage } from './pages/WorkflowEditorPage';
 import { WorkflowsPage } from './pages/WorkflowsPage';
 
 const queryClient = new QueryClient({
@@ -43,8 +44,8 @@ export function App() {
                 <Route index element={<Navigate to="/dashboard" replace />} />
                 <Route path="/dashboard" element={<PagePlaceholder title="Dashboard" />} />
                 <Route path="/workflows" element={<WorkflowsPage />} />
-                <Route path="/workflows/new" element={<PagePlaceholder title="Tạo workflow" />} />
-                <Route path="/workflows/:id" element={<PagePlaceholder title="Workflow" />} />
+                <Route path="/workflows/new" element={<WorkflowEditorPage />} />
+                <Route path="/workflows/:id" element={<WorkflowEditorPage />} />
                 <Route path="/executions/:id" element={<PagePlaceholder title="Execution" />} />
                 <Route path="/secrets" element={<PagePlaceholder title="Secrets" />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />

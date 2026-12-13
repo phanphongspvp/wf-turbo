@@ -210,11 +210,11 @@
 - Consumes: `toWorkflowPayload`, `toFormValues`, `validateWorkflowGraph`, `makeStepKey`.
 - Produces: form `WorkflowFormValues`; route `/workflows/new` và `/workflows/:id`; submit gọi create/update.
 
-- [ ] **Step 1: Implement form** — `Form.List name="steps"`; mỗi Card có badge "Bắt đầu" ở index 0; select loại bước; field theo loại; headers `Form.List`; nút thêm/xóa/lên/xuống.
-- [ ] **Step 2: Auto-link** — khi thêm bước, nếu bước cuối không phải condition và `nextStepKey` trống → gán key mới; ngược lại để người dùng chọn.
-- [ ] **Step 3: Submit** — chạy `validateWorkflowGraph`; nếu lỗi hiển thị Alert + không gửi; nếu 409 version conflict hiện thông báo tải lại; thành công điều hướng `/workflows/:id`.
-- [ ] **Step 4: Kiểm chứng** — `npm --prefix web run build` PASS; smoke tay: tạo workflow 3 bước, sửa, lưu; thử graph lỗi thấy chặn.
-- [ ] **Step 5: Commit** — `git commit -m "feat(web): visual workflow editor form"`.
+- [x] **Step 1: Implement form** — `Form.List name="steps"`; mỗi Card có badge "Bắt đầu" ở index 0; select loại bước; field theo loại; headers `Form.List`; nút thêm/xóa/lên/xuống.
+- [x] **Step 2: Auto-link** — khi thêm bước, nếu bước cuối không phải condition và `nextStepKey` trống → gán key mới; ngược lại để người dùng chọn.
+- [x] **Step 3: Submit** — chạy `validateWorkflowGraph`; nếu lỗi hiển thị Alert + không gửi; nếu 409 version conflict hiện thông báo tải lại; thành công điều hướng `/workflows/:id`.
+- [x] **Step 4: Kiểm chứng** — `npm --prefix web run build` PASS; smoke tay: tạo workflow 3 bước, sửa, lưu; thử graph lỗi thấy chặn.
+- [x] **Step 5: Commit** — `git commit -m "feat(web): visual workflow editor form"`.
 
 ### Task 11: Chi tiết workflow + lịch sử execution
 
