@@ -169,6 +169,20 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     workflowId: string,
     options: { cursor?: string; limit: number; status?: ExecutionStatus },
   ): Promise<ExecutionListPage> {
+    return this.listPage({ workflowId }, options);
+  }
+
+  async listByUser(
+    userId: string,
+    options: { cursor?: string; limit: number; status?: ExecutionStatus },
+  ): Promise<ExecutionListPage> {
+    return this.listPage({ workflow: { userId, deletedAt: null } }, options);
+  }
+
+  private async listPage(
+    baseWhere: Prisma.ExecutionWhereInput,
+    options: { cursor?: string; limit: number; status?: ExecutionStatus },
+  ): Promise<ExecutionListPage> {
     // limit đã được route validate (min 1, max 100) → không kẹp im lặng
     const { limit } = options;
     const decoded = options.cursor ? decodeCursor(options.cursor) : null;
@@ -179,7 +193,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     }
 
     const where: Prisma.ExecutionWhereInput = {
-      workflowId,
+      ...baseWhere,
       ...(options.status ? { status: options.status } : {}),
       ...(decoded
         ? {

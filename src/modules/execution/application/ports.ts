@@ -44,6 +44,11 @@ export interface ExecutionRepository {
     workflowId: string,
     options: { cursor?: string; limit: number; status?: ExecutionStatus },
   ): Promise<ExecutionListPage>;
+  /** Lịch sử execution xuyên workflow của một user (bỏ workflow đã xóa mềm). */
+  listByUser(
+    userId: string,
+    options: { cursor?: string; limit: number; status?: ExecutionStatus },
+  ): Promise<ExecutionListPage>;
   listLogs(executionId: string, limit: number): Promise<unknown[]>;
   /**
    * Ghi kết quả cuối. FAILED + retryable + còn lượt → đưa về PENDING (RETRIED), set next_retry_at.

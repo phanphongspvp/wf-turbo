@@ -44,11 +44,11 @@
   ): Promise<ExecutionListPage>
   ```
 
-- [ ] **Step 1: Viết test fail** — tạo 2 user, mỗi user 1 workflow + execution; gọi `repo.listByUser(userA.id, { limit: 10 })`; assert chỉ thấy execution của A; test thêm: lọc `status: 'FAILED'`, và cursor `limit: 1` trả `hasMore: true` + `nextCursor` khác null. Test workflow `deletedAt` khác null không xuất hiện.
-- [ ] **Step 2: Chạy, xác nhận FAIL** — `npx vitest run src/modules/execution/infrastructure/prisma-execution.list-by-user.test.ts` → FAIL vì `listByUser` chưa tồn tại.
-- [ ] **Step 3: Implement** — thêm method vào port; trong repository dùng `where: { workflow: { userId, deletedAt: null }, status?, cursor OR như listByWorkflow }`, `orderBy [{ createdAt: 'desc' }, { id: 'desc' }]`, `take: limit + 1`; tái dùng `encodeCursor`/`decodeCursor`.
-- [ ] **Step 4: Chạy, xác nhận PASS** — cùng lệnh → PASS; chạy `npx tsc --noEmit` → PASS (đã cập nhật `fakeRepo`).
-- [ ] **Step 5: Commit** — `git commit -m "feat: execution repository list across user's workflows"`.
+- [x] **Step 1: Viết test fail** — tạo 2 user, mỗi user 1 workflow + execution; gọi `repo.listByUser(userA.id, { limit: 10 })`; assert chỉ thấy execution của A; test thêm: lọc `status: 'FAILED'`, và cursor `limit: 1` trả `hasMore: true` + `nextCursor` khác null. Test workflow `deletedAt` khác null không xuất hiện.
+- [x] **Step 2: Chạy, xác nhận FAIL** — `npx vitest run src/modules/execution/infrastructure/prisma-execution.list-by-user.test.ts` → FAIL vì `listByUser` chưa tồn tại.
+- [x] **Step 3: Implement** — thêm method vào port; trong repository dùng `where: { workflow: { userId, deletedAt: null }, status?, cursor OR như listByWorkflow }`, `orderBy [{ createdAt: 'desc' }, { id: 'desc' }]`, `take: limit + 1`; tái dùng `encodeCursor`/`decodeCursor`.
+- [x] **Step 4: Chạy, xác nhận PASS** — cùng lệnh → PASS; chạy `npx tsc --noEmit` → PASS (đã cập nhật `fakeRepo`).
+- [x] **Step 5: Commit** — `git commit -m "feat: execution repository list across user's workflows"`.
 
 ### Task 2: Use case + route `GET /executions` + integration test
 
