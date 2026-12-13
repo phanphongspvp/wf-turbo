@@ -19,7 +19,7 @@ import { listWorkflowExecutions, startExecution } from '../api/executions';
 import { ApiError } from '../api/client';
 import type { ExecutionStatus, WorkflowStep } from '../api/types';
 import { ExecutionTable } from '../components/ExecutionTable';
-import { formatDateTime, statusColor } from '../lib/format';
+import { formatDateTime } from '../lib/format';
 
 const statuses: ExecutionStatus[] = ['PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED'];
 

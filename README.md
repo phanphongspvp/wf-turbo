@@ -44,8 +44,9 @@ Nền tảng tự động hóa Workflow và Job cá nhân được xây dựng t
 # 1. Tạo file biến môi trường
 cp .env.example .env
 
-# 2. Cài dependencies
+# 2. Cài dependencies (backend + web)
 npm install
+npm --prefix web install
 
 # 3. Khởi động PostgreSQL (Docker)
 docker compose up -d
@@ -54,9 +55,10 @@ docker compose up -d
 npx prisma migrate deploy
 npm run db:generate
 
-# 5. Chạy API Server (Terminal 1) và Worker (Terminal 2)
+# 5. Chạy API (Terminal 1), Worker (Terminal 2), Web (Terminal 3)
 npm run dev:api
 npm run dev:worker
+npm run dev:web   # http://localhost:5173, proxy /api → :3000
 ```
 
 **Reset toàn bộ DB dev** (xóa sạch dữ liệu rồi chạy lại mọi migration; chỉ dùng cho DB dev, không bao giờ chạy trên production):
@@ -64,6 +66,13 @@ npm run dev:worker
 ```bash
 npm run db:reset
 ```
+
+### Web app (`web/`)
+
+- React + Vite + Ant Design; dev server `http://localhost:5173`, proxy `/api` → `http://localhost:3000`.
+- Trang: đăng nhập/đăng ký, dashboard, danh sách + editor workflow, chi tiết workflow/execution (log, retry, cancel), secrets.
+- JWT lưu `localStorage` (1 giờ, không refresh); gặp 401 sẽ xóa session và về trang đăng nhập.
+- Production: `npm run build:web`, phục vụ `web/dist` và đặt `VITE_API_BASE_URL` trỏ tới API nếu khác origin.
 
 ---
 
@@ -76,6 +85,8 @@ npm test        # Vitest (Unit tests + Integration test với PostgreSQL)
 npm run debt:check      # Ngân sách nợ kỹ thuật: 0 error, số warning không vượt .oxlint-baseline
 npm run techdebt:check  # Sổ nợ kiến trúc/nghiệp vụ theo từng luật (.tech-debt.json)
 npm run techdebt:report # In vị trí vi phạm hiện tại
+npm run build:web       # TypeScript + Vite build cho web/
+npm run test:web        # Vitest cho web/
 ```
 
 > **Công cụ cần cho git hooks:** `rg` (ripgrep), `jq`, `fd`. Trên Ubuntu/Debian: `sudo apt install ripgrep jq fd-find` rồi symlink `fd` (gói cài binary tên `fdfind`).
@@ -106,6 +117,7 @@ Nợ kỹ thuật chỉ được giảm: thêm warning mới (complexity, hàm d
 │   │   ├── secret/       # Layered: secret mã hóa AES-256-GCM, tham chiếu ${secret:<name>}
 │   │   └── execution/    # Clean Architecture: domain, application, infrastructure, http
 │   └── shared/           # Hạ tầng dùng chung: db, config, errors, events, logger
+├── web/                  # React + Vite + Ant Design (SPA vận hành)
 ├── AGENTS.md             # Hướng dẫn bối cảnh & nguyên tắc cho AI Coding Agent
 └── docker-compose.yml    # PostgreSQL 16 cho môi trường local
 ```

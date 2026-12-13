@@ -280,7 +280,7 @@
 **Files:**
 - Modify: `.gitlab-ci.yml`, `README.md`, `docs/api/features.md` (nếu còn thiếu)
 
-- [ ] **Step 1: CI** — thêm job `web` stage `check`: `npm --prefix web ci`, `npm --prefix web run build`, `npm --prefix web test`; cache `web/node_modules`. Hoặc chạy trong job `build-and-lint` hiện có; ưu tiên job riêng để log rõ.
-- [ ] **Step 2: README** — thêm mục chạy FE (`npm --prefix web install`, `npm run dev:api`, `npm --prefix web run dev` → http://localhost:5173), biến `VITE_API_BASE_URL`, cấu trúc `web/`.
-- [ ] **Step 3: Kiểm chứng toàn bộ** — `npm run build`, `npm run lint`, `npm test`, `npm --prefix web run build`, `npm --prefix web test` → tất cả PASS; chạy smoke local với PostgreSQL.
-- [ ] **Step 4: Commit** — `git commit -m "chore: wire web app into CI and docs"`.
+- [x] **Step 1: CI** — thêm job `web` stage `check`: `npm --prefix web ci`, `npm --prefix web run build`, `npm --prefix web test`; cache `web/node_modules`. Hoặc chạy trong job `build-and-lint` hiện có; ưu tiên job riêng để log rõ.
+- [x] **Step 2: README** — thêm mục chạy FE (`npm --prefix web install`, `npm run dev:api`, `npm --prefix web run dev` → http://localhost:5173), biến `VITE_API_BASE_URL`, cấu trúc `web/`.
+- [x] **Step 3: Kiểm chứng toàn bộ** — `npm run build`, `npm run lint`, `npm test`, `npm --prefix web run build`, `npm --prefix web test` → tất cả PASS; chạy smoke local với PostgreSQL.
+- [x] **Step 4: Commit** — `git commit -m "chore: wire web app into CI and docs"`.

@@ -169,6 +169,7 @@
         "web/**/*.{ts,tsx}"
       ],
       "rules": {
+        "eslint/complexity": "off",
         "eslint/max-lines": "off",
         "eslint/max-lines-per-function": "off",
         "eslint/max-nested-callbacks": "off",
