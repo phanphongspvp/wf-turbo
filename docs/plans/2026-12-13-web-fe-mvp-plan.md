@@ -157,11 +157,11 @@
   ```
 - Luật: key rỗng/trùng; đích không tồn tại; self-loop; chu trình (DFS); unreachable từ `steps[0]`.
 
-- [ ] **Step 1: Viết test fail** — 6 case: valid chain, duplicate key, dangling target, self-loop, cycle A→B→A, unreachable step.
-- [ ] **Step 2: Chạy, xác nhận FAIL** — `npm --prefix web test` → FAIL.
-- [ ] **Step 3: Implement** — DFS 3 trạng thái + BFS reachability, trả message tiếng Việt khớp backend.
-- [ ] **Step 4: Chạy, xác nhận PASS** — PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(web): client-side workflow graph validation"`.
+- [x] **Step 1: Viết test fail** — 6 case: valid chain, duplicate key, dangling target, self-loop, cycle A→B→A, unreachable step.
+- [x] **Step 2: Chạy, xác nhận FAIL** — `npm --prefix web test` → FAIL.
+- [x] **Step 3: Implement** — DFS 3 trạng thái + BFS reachability, trả message tiếng Việt khớp backend.
+- [x] **Step 4: Chạy, xác nhận PASS** — PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(web): client-side workflow graph validation"`.
 
 ### Task 8: Form ↔ payload mapping
 
