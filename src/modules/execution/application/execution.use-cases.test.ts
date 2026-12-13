@@ -67,6 +67,7 @@ const provider: WorkflowDefinitionProvider = {
   assertOwnership: async () => {
     throw new NotFoundError('Không tìm thấy Workflow.');
   },
+  listIdsByUser: async () => [],
 };
 
 const runner = new WorkflowRunner(

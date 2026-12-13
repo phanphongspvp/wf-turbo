@@ -173,10 +173,10 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   }
 
   async listByUser(
-    userId: string,
+    workflowIds: string[],
     options: { cursor?: string; limit: number; status?: ExecutionStatus },
   ): Promise<ExecutionListPage> {
-    return this.listPage({ workflow: { userId, deletedAt: null } }, options);
+    return this.listPage({ workflowId: { in: workflowIds } }, options);
   }
 
   private async listPage(
@@ -227,10 +227,11 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   async listLogs(executionId: string, limit: number): Promise<unknown[]> {
     const rows = await prisma.executionLog.findMany({
       where: { executionId },
-      orderBy: { id: 'asc' },
+      orderBy: { id: 'desc' },
       take: limit,
     });
-    return rows.map((r) => ({
+    // Lấy `limit` dòng mới nhất nhưng trả theo thứ tự thời gian để client đọc từ trên xuống
+    return rows.reverse().map((r) => ({
       ...r,
       id: r.id.toString(),
     }));

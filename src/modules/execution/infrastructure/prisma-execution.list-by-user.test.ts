@@ -76,7 +76,7 @@ describe('PrismaExecutionRepository.listByUser', () => {
   });
 
   it('chỉ trả execution của user, bỏ workflow đã xóa mềm, mới nhất trước', async () => {
-    const page = await repo.listByUser(userA, { limit: 10 });
+    const page = await repo.listByUser([workflowA], { limit: 10 });
     expect(page.data.map((row) => row.id)).toEqual([newer, older]);
     expect(page.data.map((row) => row.id)).not.toContain(deletedWfExecution);
     expect(page.data.map((row) => row.id)).not.toContain(otherUserExecution);
@@ -84,23 +84,23 @@ describe('PrismaExecutionRepository.listByUser', () => {
   });
 
   it('lọc theo status', async () => {
-    const page = await repo.listByUser(userA, { limit: 10, status: 'FAILED' });
+    const page = await repo.listByUser([workflowA], { limit: 10, status: 'FAILED' });
     expect(page.data.map((row) => row.id)).toEqual([newer]);
   });
 
   it('phân trang cursor: limit 1 rồi lấy trang kế', async () => {
-    const first = await repo.listByUser(userA, { limit: 1 });
+    const first = await repo.listByUser([workflowA], { limit: 1 });
     expect(first.data.map((row) => row.id)).toEqual([newer]);
     expect(first.pagination.hasMore).toBe(true);
     expect(first.pagination.nextCursor).toBeTruthy();
 
-    const second = await repo.listByUser(userA, { limit: 1, cursor: first.pagination.nextCursor ?? undefined });
+    const second = await repo.listByUser([workflowA], { limit: 1, cursor: first.pagination.nextCursor ?? undefined });
     expect(second.data.map((row) => row.id)).toEqual([older]);
     expect(second.pagination.hasMore).toBe(false);
   });
 
   it('cursor sai định dạng → ValidationError', async () => {
-    await expect(repo.listByUser(userA, { limit: 1, cursor: 'not-a-cursor' })).rejects.toBeInstanceOf(
+    await expect(repo.listByUser([workflowA], { limit: 1, cursor: 'not-a-cursor' })).rejects.toBeInstanceOf(
       ValidationError,
     );
   });

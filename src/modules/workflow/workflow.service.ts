@@ -135,6 +135,15 @@ class WorkflowService {
     }
   }
 
+  // Public interface cho module Execution: lọc execution xuyên workflow mà không query chéo bảng
+  async listIdsByUser(userId: string): Promise<string[]> {
+    const rows = await prisma.workflow.findMany({
+      where: { userId, deletedAt: null },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
   // Public interface cho module Execution: chỉ trả về DTO, không lộ Prisma model
   async getDefinition(workflowId: string, userId?: string): Promise<WorkflowDefinitionDTO> {
     const wf = await prisma.workflow.findFirst({

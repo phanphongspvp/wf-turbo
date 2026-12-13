@@ -510,6 +510,9 @@ components:
         workflowId:
           type: string
           format: uuid
+        workflowName:
+          type: string
+          description: Tên workflow tại thời điểm chạy (lấy từ snapshot).
         workflowVersion:
           type: integer
         triggerType:

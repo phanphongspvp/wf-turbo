@@ -61,6 +61,7 @@ describe('GET /executions — lịch sử xuyên workflow của user', () => {
   });
 
   afterAll(async () => {
+    if (!userA || !userB) return;
     await prisma.executionLog.deleteMany({ where: { executionId: { in: executionIds } } });
     await prisma.executionStep.deleteMany({ where: { executionId: { in: executionIds } } });
     await prisma.execution.deleteMany({ where: { id: { in: executionIds } } });
