@@ -177,11 +177,11 @@
   function makeStepKey(prefix: string, existing: string[]): string
   ```
 
-- [ ] **Step 1: Viết test fail** — HTTP headers `[{key:'Authorization',value:'x'}]` → record; body JSON string → object; body JSON hỏng → throw message; `timeoutMs` rỗng → bỏ field; condition value kiểu number/boolean giữ đúng; round-trip workflow có 2 bước.
-- [ ] **Step 2: Chạy, xác nhận FAIL** — FAIL.
-- [ ] **Step 3: Implement** — hàm thuần, không phụ thuộc React/AntD.
-- [ ] **Step 4: Chạy, xác nhận PASS** — PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(web): workflow form mapping"`.
+- [x] **Step 1: Viết test fail** — HTTP headers `[{key:'Authorization',value:'x'}]` → record; body JSON string → object; body JSON hỏng → throw message; `timeoutMs` rỗng → bỏ field; condition value kiểu number/boolean giữ đúng; round-trip workflow có 2 bước.
+- [x] **Step 2: Chạy, xác nhận FAIL** — FAIL.
+- [x] **Step 3: Implement** — hàm thuần, không phụ thuộc React/AntD.
+- [x] **Step 4: Chạy, xác nhận PASS** — PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(web): workflow form mapping"`.
 
 ### Task 9: Trang danh sách workflow
 
