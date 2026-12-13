@@ -7,9 +7,10 @@ import { setUnauthorizedHandler } from './api/client';
 import { RequireAuth } from './auth/RequireAuth';
 import { tokenStore } from './auth/token';
 import { AppLayout } from './components/AppLayout';
-import { PagePlaceholder } from './components/PagePlaceholder';
+import { DashboardPage } from './pages/DashboardPage';
 import { ExecutionDetailPage } from './pages/ExecutionDetailPage';
 import { LoginPage } from './pages/LoginPage';
+import { SecretsPage } from './pages/SecretsPage';
 import { WorkflowDetailPage } from './pages/WorkflowDetailPage';
 import { WorkflowEditorPage } from './pages/WorkflowEditorPage';
 import { WorkflowsPage } from './pages/WorkflowsPage';
@@ -44,13 +45,13 @@ export function App() {
                 }
               >
                 <Route index element={<Navigate to="/dashboard" replace />} />
-                <Route path="/dashboard" element={<PagePlaceholder title="Dashboard" />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/workflows" element={<WorkflowsPage />} />
                 <Route path="/workflows/new" element={<WorkflowEditorPage />} />
                 <Route path="/workflows/:id" element={<WorkflowDetailPage />} />
                 <Route path="/workflows/:id/edit" element={<WorkflowEditorPage />} />
                 <Route path="/executions/:id" element={<ExecutionDetailPage />} />
-                <Route path="/secrets" element={<PagePlaceholder title="Secrets" />} />
+                <Route path="/secrets" element={<SecretsPage />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Route>
             </Routes>

@@ -251,9 +251,9 @@
 - `listSecrets()`, `createSecret({name,value})`, `deleteSecret(name)`.
 - Trang bảng name/createdAt, modal thêm, xóa confirm; note "giá trị không hiển thị lại".
 
-- [ ] **Step 1: Implement** — validate name regex `^[a-zA-Z0-9_-]+$` bằng AntD rule; value `Input.Password`.
-- [ ] **Step 2: Kiểm chứng** — build PASS; smoke tạo/xóa; kiểm tra response không có value.
-- [ ] **Step 3: Commit** — `git commit -m "feat(web): secrets management page"`.
+- [x] **Step 1: Implement** — validate name regex `^[a-zA-Z0-9_-]+$` bằng AntD rule; value `Input.Password`.
+- [x] **Step 2: Kiểm chứng** — build PASS; smoke tạo/xóa; kiểm tra response không có value.
+- [x] **Step 3: Commit** — `git commit -m "feat(web): secrets management page"`.
 
 ### Task 14: Dashboard
 
@@ -269,11 +269,11 @@
   }
   ```
 
-- [ ] **Step 1: Viết test fail** — `summarize` đếm đúng PENDING/RUNNING là active; chỉ tính 24h; failed 24h; recent lấy 20; danh sách rỗng trả 0.
-- [ ] **Step 2: Chạy, xác nhận FAIL** — FAIL.
-- [ ] **Step 3: Implement** — Statistic cards + Table recent + link; `refetchInterval: 10_000`.
-- [ ] **Step 4: Chạy, xác nhận PASS** — PASS; build PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(web): dashboard overview"`.
+- [x] **Step 1: Viết test fail** — `summarize` đếm đúng PENDING/RUNNING là active; chỉ tính 24h; failed 24h; recent lấy 20; danh sách rỗng trả 0.
+- [x] **Step 2: Chạy, xác nhận FAIL** — FAIL.
+- [x] **Step 3: Implement** — Statistic cards + Table recent + link; `refetchInterval: 10_000`.
+- [x] **Step 4: Chạy, xác nhận PASS** — PASS; build PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(web): dashboard overview"`.
 
 ### Task 15: CI, README, kiểm chứng cuối
 
