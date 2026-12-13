@@ -25,5 +25,5 @@ flowchart TB
 ```
 
 ## Ghi chú
-- "Website trường" chỉ là **một ví dụ**. Nền tảng hỗ trợ gọi **bất kỳ HTTP endpoint nào**.
-- Truy cập Google Drive cần OAuth token của người dùng, nên hệ thống phải **lưu credential an toàn** (Phase 5 — Security).
+- "Website trường" chỉ là **một ví dụ**. Nền tảng hỗ trợ gọi **bất kỳ HTTP endpoint nào** (có chống SSRF, ADR-005).
+- Truy cập Google Drive cần OAuth token của người dùng, nên hệ thống phải **lưu credential an toàn** — đã có secret mã hóa AES-256-GCM (ADR-006); tích hợp Drive/Email/Telegram vẫn là **kế hoạch**, chưa có code.

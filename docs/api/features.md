@@ -26,9 +26,19 @@ Base URL: `/api/v1`. Mọi endpoint đều yêu cầu `Authorization: Bearer <to
 | `POST /workflows/:id/executions` | Chạy workflow (bất đồng bộ, trả `202`); chống tạo trùng bằng `Idempotency-Key`; áp dụng concurrency policy |
 | `GET /workflows/:id/executions` | Lịch sử chạy của workflow: lọc theo trạng thái, phân trang bằng cursor |
 | `GET /executions/:id` | Xem trạng thái execution và kết quả từng bước |
-| `GET /executions/:id/logs` | Xem log thực thi |
+| `GET /executions/:id/logs` | Xem log thực thi (mới nhất theo `limit`, tối đa 200) |
 | `POST /executions/:id/cancel` | Hủy execution đang `PENDING`/`RUNNING` |
-| `POST /executions/:id/retry` | Chạy lại execution `FAILED` từ bước đầu, dùng snapshot gốc |
+| `POST /executions/:id/retry` | Chạy lại execution `FAILED` từ bước đầu, dùng snapshot gốc và `concurrencyPolicy` của execution gốc |
+
+## Secret
+
+Dùng cho header của bước `http`: khai báo `${secret:<name>}` thay vì dán token vào workflow.
+
+| API | Tính năng |
+|---|---|
+| `POST /secrets` | Lưu secret mới (mã hóa AES-256-GCM trước khi ghi DB), trả `201` kèm `{ id, name, createdAt }` |
+| `GET /secrets` | Liệt kê tên secret của mình (không bao giờ trả giá trị) |
+| `DELETE /secrets/:name` | Xóa secret theo tên |
 
 ## Hệ thống
 
@@ -42,4 +52,7 @@ Base URL: `/api/v1`. Mọi endpoint đều yêu cầu `Authorization: Bearer <to
 - **Snapshot:** mỗi lần chạy dùng bản chụp workflow tại thời điểm trigger, nên sửa workflow không ảnh hưởng execution đang chạy.
 - **Tự phục hồi khi worker chết:** execution bị kẹt được đánh `FAILED` sau khoảng 30 giây (ADR-003).
 - **Dừng worker an toàn:** khi deploy/stop, job chưa xong trong 3 giây được trả về hàng đợi và chạy lại ở lượt sau (ADR-004).
-- **Lỗi thống nhất:** mọi lỗi theo khuôn trong `error-convention.md`.
+- **Retry tự động:** lỗi tạm thời được retry có backoff (`failure_count`, `next_retry_at`, ADR-007); lỗi không retryable thì `FAILED` ngay.
+- **An toàn HTTP ra ngoài:** chặn SSRF (localhost, private IP, cloud metadata), giới hạn redirect/thời gian/kích thước response (ADR-005).
+- **Secret không rò rỉ:** giá trị secret chỉ giải mã lúc chạy, không lưu vào snapshot; header trong response API bị che `[REDACTED]`.
+- **Lỗi thống nhất:** mọi lỗi theo khuôn trong `error-convention.md` (5xx không lộ stack/SQL).

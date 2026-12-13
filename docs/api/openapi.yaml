@@ -32,6 +32,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
 
   /auth/login:
     post:
@@ -49,6 +51,8 @@ paths:
           description: Đăng nhập thành công
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsError'
 
   /workflows:
     post:
@@ -74,11 +78,20 @@ paths:
       tags: [Workflows]
       summary: Lấy danh sách Workflow của người dùng hiện tại
       parameters:
-        - $ref: '#/components/parameters/CursorParam'
         - $ref: '#/components/parameters/LimitParam'
       responses:
         '200':
-          description: Danh sách Workflow (phân trang cursor)
+          description: Danh sách Workflow (mới nhất trước, tối đa `limit` bản ghi)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Workflow'
 
   /workflows/{id}:
     parameters:
@@ -112,6 +125,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: '`WORKFLOW_VERSION_CONFLICT` — workflow vừa bị request khác cập nhật'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
     delete:
       tags: [Workflows]
@@ -192,8 +211,14 @@ paths:
       tags: [Executions]
       summary: Xem nhật ký thực thi của Execution
       parameters:
-        - $ref: '#/components/parameters/CursorParam'
-        - $ref: '#/components/parameters/LimitParam'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 100
       responses:
         '200':
           description: Danh sách log theo thứ tự thời gian
@@ -204,6 +229,9 @@ paths:
     post:
       tags: [Executions]
       summary: Chạy lại một Execution đã FAILED (dùng snapshot và concurrencyPolicy của Execution gốc)
+      description: |
+        Chỉ Execution `FAILED` mới retry được; execution mới có `triggerType: retry` và chạy lại
+        từ bước đầu trên snapshot gốc. Trả `202` vì xử lý bất đồng bộ.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -251,6 +279,68 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           $ref: '#/components/responses/ConflictError'
+
+  /secrets:
+    post:
+      tags: [Secrets]
+      summary: Lưu secret mới cho header của bước HTTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretInput'
+      responses:
+        '201':
+          description: Đã lưu secret (chỉ trả metadata, không trả giá trị)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Secret'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          description: Tên secret đã tồn tại (`SECRET_ALREADY_EXISTS`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags: [Secrets]
+      summary: Liệt kê secret của người dùng hiện tại (không trả giá trị)
+      responses:
+        '200':
+          description: Danh sách secret
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Secret'
+
+  /secrets/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: Tên secret (chữ, số, `_`, `-`; tối đa 80 ký tự)
+        schema:
+          type: string
+          pattern: '^[a-zA-Z0-9_-]+$'
+          maxLength: 80
+    delete:
+      tags: [Secrets]
+      summary: Xóa secret theo tên
+      responses:
+        '204':
+          description: Đã xóa
+        '404':
+          $ref: '#/components/responses/NotFoundError'
 
 components:
   securitySchemes:
@@ -399,8 +489,19 @@ components:
           enum: [manual, schedule, retry]
         status:
           $ref: '#/components/schemas/ExecutionStatus'
+        concurrencyPolicy:
+          type: string
+          enum: [ALLOW, FORBID, REPLACE]
         attempts:
           type: integer
+          description: Số lượt chạy (tăng mỗi lần worker nhận job).
+        failureCount:
+          type: integer
+          description: Số lần lỗi thực sự (không tăng khi job bị trả lại do worker shutdown).
+        nextRetryAt:
+          type: string
+          format: date-time
+          nullable: true
         startedAt:
           type: string
           format: date-time
@@ -412,14 +513,75 @@ components:
         errorMessage:
           type: string
           nullable: true
+        createdAt:
+          type: string
+          format: date-time
         steps:
           type: array
           description: >-
             Chỉ gồm các bước đã bắt đầu. `status` của bước: RUNNING, SUCCEEDED, FAILED, CANCELLED
             (bị cắt ngang vì execution bị hủy hoặc bị REPLACE). `attempt`: lượt chạy của execution
             mà bước thuộc về; khi worker shutdown, job được trả về hàng đợi và chạy lại ở lượt sau (ADR-004).
+            `input.headers` được che `[REDACTED]` để không lộ secret.
           items:
             type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              stepKey:
+                type: string
+              stepType:
+                $ref: '#/components/schemas/StepType'
+              attempt:
+                type: integer
+              status:
+                type: string
+                enum: [RUNNING, SUCCEEDED, FAILED, CANCELLED]
+              input:
+                type: object
+                nullable: true
+              output:
+                type: object
+                nullable: true
+              errorMessage:
+                type: string
+                nullable: true
+              startedAt:
+                type: string
+                format: date-time
+                nullable: true
+              finishedAt:
+                type: string
+                format: date-time
+                nullable: true
+
+    SecretInput:
+      type: object
+      required: [name, value]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          pattern: '^[a-zA-Z0-9_-]+$'
+          description: Dùng trong workflow với cú pháp `${secret:<name>}`.
+        value:
+          type: string
+          minLength: 1
+          maxLength: 10000
+
+    Secret:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
 
     ErrorResponse:
       type: object
@@ -467,6 +629,12 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     ConflictError:
       description: Vi phạm quy tắc nghiệp vụ hoặc xung đột trạng thái
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequestsError:
+      description: Vượt rate limit (`RATE_LIMITED`)
       content:
         application/json:
           schema:

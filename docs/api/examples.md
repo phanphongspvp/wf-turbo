@@ -53,6 +53,7 @@ Các ví dụ minh họa cho luồng cốt lõi: **Tạo Workflow → Kích ho�
   "description": "Gọi thử trang chủ và kiểm tra HTTP 200",
   "version": 1,
   "isActive": true,
+  "concurrencyPolicy": "FORBID",
   "steps": [
     {
       "stepKey": "check_http",
@@ -101,6 +102,10 @@ Idempotency-Key: 9f1c2e3d-4a5b-6c7d-8e9f-0a1b2c3d4e5f
       "status": "SUCCEEDED",
       "triggerType": "manual",
       "workflowVersion": 1,
+      "concurrencyPolicy": "FORBID",
+      "attempts": 1,
+      "failureCount": 0,
+      "nextRetryAt": null,
       "startedAt": "2026-12-05T14:01:01.120Z",
       "finishedAt": "2026-12-05T14:01:01.480Z"
     },
@@ -109,6 +114,10 @@ Idempotency-Key: 9f1c2e3d-4a5b-6c7d-8e9f-0a1b2c3d4e5f
       "status": "FAILED",
       "triggerType": "schedule",
       "workflowVersion": 1,
+      "concurrencyPolicy": "FORBID",
+      "attempts": 2,
+      "failureCount": 2,
+      "nextRetryAt": null,
       "startedAt": "2026-12-05T08:00:00.510Z",
       "finishedAt": "2026-12-05T08:00:05.520Z"
     }
@@ -145,3 +154,39 @@ Idempotency-Key: 9f1c2e3d-4a5b-6c7d-8e9f-0a1b2c3d4e5f
   }
 }
 ```
+
+---
+
+## 5. Secret cho header HTTP (ADR-006)
+
+**Bước 1 — Lưu secret (mã hóa trước khi ghi DB):**
+
+**Request:** `POST /api/v1/secrets`
+```json
+{ "name": "github_token", "value": "ghp_xxx..." }
+```
+
+**Response:** `201 Created` (không bao giờ trả `value`)
+```json
+{
+  "id": "7f3c...-...",
+  "name": "github_token",
+  "createdAt": "2026-12-05T14:05:00.000Z"
+}
+```
+
+**Bước 2 — Tham chiếu trong workflow, không dán token thật:**
+```json
+{
+  "stepKey": "call_github",
+  "type": "http",
+  "config": {
+    "method": "GET",
+    "url": "https://api.github.com/user",
+    "headers": { "Authorization": "Bearer ${secret:github_token}" }
+  },
+  "nextStepKey": null
+}
+```
+
+> Khi xem lại execution, `input.headers` được trả về dưới dạng `{ "Authorization": "[REDACTED]" }` để không lộ secret.

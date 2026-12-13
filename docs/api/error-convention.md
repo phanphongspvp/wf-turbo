@@ -33,19 +33,20 @@ Mọi response lỗi (`4xx` và `5xx`) đều trả về đúng một cấu trú
 - **Nguyên nhân:** Dữ liệu từ client sai định dạng, thiếu trường bắt buộc, hoặc không khớp Zod schema của loại Node.
 - **Ví dụ `code`:** `VALIDATION_ERROR`, `INVALID_WORKFLOW_GRAPH` (vd: step trỏ tới `nextStepKey` không tồn tại hoặc tạo vòng lặp vô hạn).
 
-### Nhóm 2: Auth & Business Rule Error (`401`, `403`, `404`, `409`, `422`)
+### Nhóm 2: Auth & Business Rule Error (`401`, `404`, `409`, `422`, `429`)
 - **`401 Unauthorized`** (`UNAUTHORIZED`): Thiếu hoặc hết hạn JWT token.
-- **`403 Forbidden`** (`FORBIDDEN`): Đã đăng nhập nhưng truy cập Workflow/Execution của người khác.
-- **`404 Not Found`** (`RESOURCE_NOT_FOUND`): Không tìm thấy Workflow, Schedule hoặc Execution (hoặc đã soft-delete).
+- **`404 Not Found`** (`RESOURCE_NOT_FOUND`): Không tìm thấy Workflow, Execution, Secret hoặc endpoint (hoặc đã soft-delete). Truy cập tài nguyên của người khác cũng trả `404` để **không lộ sự tồn tại** (không dùng `403`).
 - **`409 Conflict`**: Xung đột trạng thái hoặc tài nguyên:
   - `EMAIL_ALREADY_EXISTS`
-  - `EXECUTION_NOT_RETRYABLE` (cố retry Execution đang `RUNNING` hoặc đã `SUCCEEDED`)
+  - `SECRET_ALREADY_EXISTS` (trùng tên secret của cùng user)
+  - `EXECUTION_NOT_RETRYABLE` (cố retry Execution không ở trạng thái `FAILED`)
   - `EXECUTION_NOT_CANCELLABLE` (cố hủy Execution đã kết thúc: `SUCCEEDED` / `FAILED` / `CANCELLED`)
-  - `OPTIMISTIC_LOCK_CONFLICT` (dữ liệu vừa bị tiến trình khác cập nhật)
+  - `WORKFLOW_VERSION_CONFLICT` (dữ liệu workflow vừa bị request khác cập nhật — optimistic lock theo `version`)
   - `CONCURRENT_LIMIT_EXCEEDED` (vượt quá số Execution chạy song song cho phép — workflow `FORBID` đang có Execution hoạt động; `details[0]` = `{ field: "activeExecutionId", reason: "<uuid>" }`, xem ADR-003)
 - **`422 Unprocessable Entity`** (`WORKFLOW_INACTIVE`): Dữ liệu đúng cú pháp nhưng không thể xử lý theo luật nghiệp vụ (vd: chạy một Workflow đang tắt).
+- **`429 Too Many Requests`** (`RATE_LIMITED`): vượt rate limit (hiện áp cho `/auth/register` và `/auth/login`), message kèm thời gian chờ.
 
 ### Nhóm 3: Infrastructure & Unexpected Error (`500`, `503`)
-- **`500 Internal Server Error`** (`INTERNAL_SERVER_ERROR`): Lỗi không lường trước trong code.
-- **`503 Service Unavailable`** (`SERVICE_UNAVAILABLE`): PostgreSQL tạm thời mất kết nối hoặc hệ thống đang bảo trì.
+- **`500 Internal Server Error`** (`INTERNAL_SERVER_ERROR`): Lỗi không lường trước trong code (bao gồm lỗi DB không ánh xạ được).
+- **`503 Service Unavailable`** (`SERVICE_UNAVAILABLE`): *Dành cho readiness/maintenance (chưa dùng trong V1).*
 - **Quy tắc bảo mật bắt buộc:** Tuyệt đối **không trả stack trace, câu SQL hay thông báo lỗi thô từ Prisma/PostgreSQL** về client. Log đầy đủ ở server gắn với `requestId`, chỉ trả message an toàn về client.
