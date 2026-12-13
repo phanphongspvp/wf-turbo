@@ -163,6 +163,19 @@ export class ExecutionUseCases {
     });
   }
 
+  async listUserExecutions(params: {
+    userId: string;
+    cursor?: string;
+    limit: number;
+    status?: ExecutionStatus;
+  }): Promise<ExecutionListPage> {
+    return this.repo.listByUser(params.userId, {
+      cursor: params.cursor,
+      limit: params.limit,
+      status: params.status,
+    });
+  }
+
   async listExecutionLogsForUser(params: {
     executionId: string;
     userId: string;

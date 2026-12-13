@@ -24,6 +24,7 @@ Base URL: `/api/v1`. Mọi endpoint đều yêu cầu `Authorization: Bearer <to
 | API | Tính năng |
 |---|---|
 | `POST /workflows/:id/executions` | Chạy workflow (bất đồng bộ, trả `202`); chống tạo trùng bằng `Idempotency-Key`; áp dụng concurrency policy |
+| `GET /executions` | Lịch sử execution xuyên workflow của user; lọc `status`, phân trang cursor |
 | `GET /workflows/:id/executions` | Lịch sử chạy của workflow: lọc theo trạng thái, phân trang bằng cursor |
 | `GET /executions/:id` | Xem trạng thái execution và kết quả từng bước |
 | `GET /executions/:id/logs` | Xem log thực thi (mới nhất theo `limit`, tối đa 200) |

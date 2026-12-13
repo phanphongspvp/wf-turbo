@@ -68,11 +68,11 @@
   // 200 { data: ExecutionSummaryResponse[], pagination: { nextCursor, hasMore } }
   ```
 
-- [ ] **Step 1: Viết test fail** — dùng `buildApp().inject`: đăng ký 2 user; user A tạo workflow + chạy 2 execution (`POST /workflows/:id/executions`), user B tạo 1. Assert `GET /api/v1/executions` của A trả đúng 2, không có của B; `?status=PENDING` lọc đúng; `?limit=1` có `pagination.hasMore=true` và `nextCursor`; không token → 401.
-- [ ] **Step 2: Chạy, xác nhận FAIL** — `npx vitest run src/modules/execution/http/execution.routes.test.ts` → 404/route chưa có.
-- [ ] **Step 3: Implement** — thêm use case gọi `repo.listByUser`; thêm route trong `registerQueryRoutes` **trước** `/executions/:id`; dùng `listQuerySchema` (cursor/limit/status) và `toExecutionSummary` như route theo workflow.
-- [ ] **Step 4: Chạy, xác nhận PASS** — cùng lệnh → PASS; `npm run build` → PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat: list executions across user's workflows"`.
+- [x] **Step 1: Viết test fail** — dùng `buildApp().inject`: đăng ký 2 user; user A tạo workflow + chạy 2 execution (`POST /workflows/:id/executions`), user B tạo 1. Assert `GET /api/v1/executions` của A trả đúng 2, không có của B; `?status=PENDING` lọc đúng; `?limit=1` có `pagination.hasMore=true` và `nextCursor`; không token → 401.
+- [x] **Step 2: Chạy, xác nhận FAIL** — `npx vitest run src/modules/execution/http/execution.routes.test.ts` → 404/route chưa có.
+- [x] **Step 3: Implement** — thêm use case gọi `repo.listByUser`; thêm route trong `registerQueryRoutes` **trước** `/executions/:id`; dùng `listQuerySchema` (cursor/limit/status) và `toExecutionSummary` như route theo workflow.
+- [x] **Step 4: Chạy, xác nhận PASS** — cùng lệnh → PASS; `npm run build` → PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat: list executions across user's workflows"`.
 
 ### Task 3: Tài liệu endpoint mới
 
@@ -80,10 +80,10 @@
 - Modify: `docs/api/features.md`
 - Modify: `docs/api/openapi.yaml`
 
-- [ ] **Step 1: Sửa features** — thêm dòng `GET /executions` vào bảng Execution: lịch sử xuyên workflow của user, lọc status, cursor.
-- [ ] **Step 2: Sửa OpenAPI** — thêm path `/executions` (GET) với `status`, `cursor`, `limit`; response `{ data: ExecutionSummary[], pagination }` (có thể `$ref` tới schema mới `ExecutionSummary` tái dùng từ `ExecutionDetail`).
-- [ ] **Step 3: Kiểm chứng** — `python3 -c "import yaml;yaml.safe_load(open('docs/api/openapi.yaml'))"` → không lỗi.
-- [ ] **Step 4: Commit** — `git commit -m "docs: document cross-workflow executions endpoint"`.
+- [x] **Step 1: Sửa features** — thêm dòng `GET /executions` vào bảng Execution: lịch sử xuyên workflow của user, lọc status, cursor.
+- [x] **Step 2: Sửa OpenAPI** — thêm path `/executions` (GET) với `status`, `cursor`, `limit`; response `{ data: ExecutionSummary[], pagination }` (có thể `$ref` tới schema mới `ExecutionSummary` tái dùng từ `ExecutionDetail`).
+- [x] **Step 3: Kiểm chứng** — `python3 -c "import yaml;yaml.safe_load(open('docs/api/openapi.yaml'))"` → không lỗi.
+- [x] **Step 4: Commit** — `git commit -m "docs: document cross-workflow executions endpoint"`.
 
 ### Task 4: Scaffold `web/` + tooling
 
