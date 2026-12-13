@@ -194,11 +194,11 @@
 - `startExecution(workflowId, idempotencyKey?)`, `retryExecution`, `cancelExecution`, `getExecution`, `listWorkflowExecutions`, `listExecutions`, `listLogs`.
 - Trang: table + nút Chạy/Sửa/Xóa/Xem lịch sử, tạo mới; Chạy sinh `crypto.randomUUID()` và hiện message kèm link.
 
-- [ ] **Step 1: Viết test fail** — mock fetch; assert URL/method/body của `listWorkflows`, `createWorkflow`, `startExecution` (header Idempotency-Key).
-- [ ] **Step 2: Chạy, xác nhận FAIL** — FAIL.
-- [ ] **Step 3: Implement** — API module mỏng dùng `apiFetch`; trang dùng `useQuery`/`useMutation`, invalidate `['workflows']`.
-- [ ] **Step 4: Chạy, xác nhận PASS** — `npm --prefix web test` + `npm --prefix web run build` PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(web): workflow list and run actions"`.
+- [x] **Step 1: Viết test fail** — mock fetch; assert URL/method/body của `listWorkflows`, `createWorkflow`, `startExecution` (header Idempotency-Key).
+- [x] **Step 2: Chạy, xác nhận FAIL** — FAIL.
+- [x] **Step 3: Implement** — API module mỏng dùng `apiFetch`; trang dùng `useQuery`/`useMutation`, invalidate `['workflows']`.
+- [x] **Step 4: Chạy, xác nhận PASS** — `npm --prefix web test` + `npm --prefix web run build` PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(web): workflow list and run actions"`.
 
 ### Task 10: Workflow editor
 
