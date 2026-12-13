@@ -98,11 +98,11 @@
 - Dependencies: `react`, `react-dom`, `react-router-dom`, `antd`, `@ant-design/icons`, `@tanstack/react-query`, `dayjs`, `zod`.
 - Dev: `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@types/react`, `@types/react-dom`.
 
-- [ ] **Step 1: Tạo file cấu hình** — Vite `base: '/'`, `server.proxy['/api'] = 'http://localhost:3000'`; Vitest `environment: 'jsdom'`, `include: ['src/**/*.test.{ts,tsx}']`, setup file.
-- [ ] **Step 2: Cài dependency** — `npm --prefix web install` (không đụng lock backend).
-- [ ] **Step 3: App tối thiểu** — `App.tsx` render tiêu đề; `main.tsx` mount; import `antd/dist/reset.css`.
-- [ ] **Step 4: Kiểm chứng** — `npm --prefix web run build` → PASS; `npm --prefix web test` → PASS (chưa có test thì 0 file, chấp nhận); `npm run lint` → PASS.
-- [ ] **Step 5: Commit** — `git commit -m "chore: scaffold React web app"`.
+- [x] **Step 1: Tạo file cấu hình** — Vite `base: '/'`, `server.proxy['/api'] = 'http://localhost:3000'`; Vitest `environment: 'jsdom'`, `include: ['src/**/*.test.{ts,tsx}']`, setup file.
+- [x] **Step 2: Cài dependency** — `npm --prefix web install` (không đụng lock backend).
+- [x] **Step 3: App tối thiểu** — `App.tsx` render tiêu đề; `main.tsx` mount; import `antd/dist/reset.css`.
+- [x] **Step 4: Kiểm chứng** — `npm --prefix web run build` → PASS; `npm --prefix web test` → PASS (chưa có test thì 0 file, chấp nhận); `npm run lint` → PASS.
+- [x] **Step 5: Commit** — `git commit -m "chore: scaffold React web app"`.
 
 ### Task 5: API client, types, token storage
 

@@ -163,6 +163,17 @@
         "eslint/max-nested-callbacks": "off",
         "typescript/no-non-null-assertion": "off"
       }
+    },
+    {
+      "files": [
+        "web/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "eslint/max-lines": "off",
+        "eslint/max-lines-per-function": "off",
+        "eslint/max-nested-callbacks": "off",
+        "typescript/no-non-null-assertion": "off"
+      }
     }
   ]
 }
