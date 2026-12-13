@@ -225,9 +225,9 @@
 - Consumes: `getWorkflow`, `listWorkflowExecutions`, `startExecution`.
 - Produces: bảng execution lọc status, nút tải thêm dùng `pagination.nextCursor`, link `/executions/:id`.
 
-- [ ] **Step 1: Implement** — mô tả workflow + policy + nút chạy; `useInfiniteQuery` với cursor; filter reset query.
-- [ ] **Step 2: Kiểm chứng** — build PASS; smoke: chạy workflow, thấy PENDING → RUNNING → SUCCEEDED sau refresh/polling.
-- [ ] **Step 3: Commit** — `git commit -m "feat(web): workflow detail and execution history"`.
+- [x] **Step 1: Implement** — mô tả workflow + policy + nút chạy; `useInfiniteQuery` với cursor; filter reset query.
+- [x] **Step 2: Kiểm chứng** — build PASS; smoke: chạy workflow, thấy PENDING → RUNNING → SUCCEEDED sau refresh/polling.
+- [x] **Step 3: Commit** — `git commit -m "feat(web): workflow detail and execution history"`.
 
 ### Task 12: Chi tiết execution
 
@@ -238,9 +238,9 @@
 - Consumes: `getExecution` (`refetchInterval` 2s khi PENDING/RUNNING), `listLogs`, `retryExecution`, `cancelExecution`.
 - Produces: Descriptions tổng quan, bảng steps (attempt, thời lượng, output JSON), log list; nút retry/cancel theo trạng thái, message lỗi 409 từ backend.
 
-- [ ] **Step 1: Implement** — `JsonView` dùng `<pre>` với `JSON.stringify`; log hiển thị level/message/thời gian; nút hành động confirm.
-- [ ] **Step 2: Kiểm chứng** — build PASS; smoke: retry execution FAILED, cancel execution chạy delay dài.
-- [ ] **Step 3: Commit** — `git commit -m "feat(web): execution detail, logs and actions"`.
+- [x] **Step 1: Implement** — `JsonView` dùng `<pre>` với `JSON.stringify`; log hiển thị level/message/thời gian; nút hành động confirm.
+- [x] **Step 2: Kiểm chứng** — build PASS; smoke: retry execution FAILED, cancel execution chạy delay dài.
+- [x] **Step 3: Commit** — `git commit -m "feat(web): execution detail, logs and actions"`.
 
 ### Task 13: Trang secret
 

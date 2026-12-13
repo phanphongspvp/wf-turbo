@@ -82,10 +82,10 @@ export function WorkflowsPage() {
           <Button size="small" type="primary" loading={run.isPending} onClick={() => run.mutate(workflow.id)}>
             Chạy
           </Button>
-          <Button size="small" onClick={() => navigate(`/workflows/${workflow.id}`)}>
+          <Button size="small" onClick={() => navigate(`/workflows/${workflow.id}/edit`)}>
             Sửa
           </Button>
-          <Button size="small" onClick={() => navigate(`/workflows/${workflow.id}?tab=executions`)}>
+          <Button size="small" onClick={() => navigate(`/workflows/${workflow.id}`)}>
             Lịch sử
           </Button>
           <Popconfirm
