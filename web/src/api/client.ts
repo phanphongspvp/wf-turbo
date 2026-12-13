@@ -80,7 +80,7 @@ export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Prom
     },
   });
 
-  if (response.status === 401) {
+  if (response.status === 401 && token) {
     unauthorizedHandler?.();
   }
 

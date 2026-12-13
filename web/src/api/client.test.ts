@@ -57,7 +57,7 @@ describe('apiFetch', () => {
       ),
     );
 
-    const error = await apiFetch('/workflows', { method: 'POST', body: '{}' }).catch((err) => err);
+    const error = (await apiFetch('/workflows', { method: 'POST', body: '{}' }).catch((err) => err)) as ApiError;
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(400);
     expect(error.code).toBe('VALIDATION_ERROR');
@@ -73,13 +73,13 @@ describe('apiFetch', () => {
       vi.fn().mockResolvedValue(jsonResponse({ error: { code: 'UNAUTHORIZED', message: 'hết hạn' } }, 401)),
     );
 
-    await expect(apiFetch('/workflows')).rejects.toBeInstanceOf(ApiError);
+    await expect(apiFetch('/workflows', { token: 'tok' })).rejects.toBeInstanceOf(ApiError);
     expect(onUnauthorized).toHaveBeenCalledOnce();
   });
 
   it('response lỗi không phải JSON vẫn tạo ApiError', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('oops', { status: 502 })));
-    const error = await apiFetch('/health').catch((err) => err);
+    const error = (await apiFetch('/health').catch((err) => err)) as ApiError;
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(502);
     expect(error.code).toBe('HTTP_502');

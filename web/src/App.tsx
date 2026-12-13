@@ -1,3 +1,57 @@
+import { useEffect } from 'react';
+import { App as AntApp, ConfigProvider } from 'antd';
+import viVN from 'antd/locale/vi_VN';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { setUnauthorizedHandler } from './api/client';
+import { RequireAuth } from './auth/RequireAuth';
+import { tokenStore } from './auth/token';
+import { AppLayout } from './components/AppLayout';
+import { PagePlaceholder } from './components/PagePlaceholder';
+import { LoginPage } from './pages/LoginPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, refetchOnWindowFocus: false },
+  },
+});
+
 export function App() {
-  return <div>Workflow Automation</div>;
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      tokenStore.clear();
+      window.location.assign('/login');
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  return (
+    <ConfigProvider locale={viVN}>
+      <AntApp>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                element={
+                  <RequireAuth>
+                    <AppLayout />
+                  </RequireAuth>
+                }
+              >
+                <Route index element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard" element={<PagePlaceholder title="Dashboard" />} />
+                <Route path="/workflows" element={<PagePlaceholder title="Workflows" />} />
+                <Route path="/workflows/new" element={<PagePlaceholder title="Tạo workflow" />} />
+                <Route path="/workflows/:id" element={<PagePlaceholder title="Workflow" />} />
+                <Route path="/executions/:id" element={<PagePlaceholder title="Execution" />} />
+                <Route path="/secrets" element={<PagePlaceholder title="Secrets" />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </QueryClientProvider>
+      </AntApp>
+    </ConfigProvider>
+  );
 }

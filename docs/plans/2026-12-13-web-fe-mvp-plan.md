@@ -138,11 +138,11 @@
 - `RequireAuth` đọc `tokenStore.isValid()`, nếu không hợp lệ `<Navigate to="/login" state={{ returnTo }} replace />`.
 - Login gọi `apiFetch('/auth/login' | '/auth/register')`, lưu session, điều hướng `returnTo ?? '/dashboard'`.
 
-- [ ] **Step 1: Viết test fail** — `RequireAuth.test.tsx`: không token → render login text; có token hợp lệ → render children. `LoginPage.test.tsx`: submit form gọi API (mock) và lưu token.
-- [ ] **Step 2: Chạy, xác nhận FAIL** — `npm --prefix web test` → FAIL do component chưa có.
-- [ ] **Step 3: Implement** — AntD `Form`, `Layout` sider (Dashboard/Workflows/Secrets), header email + logout; `ConfigProvider` locale `viVN`; QueryClient mặc định `retry: 1`, `refetchOnWindowFocus: false`.
-- [ ] **Step 4: Chạy, xác nhận PASS** — `npm --prefix web test` → PASS; build PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(web): app shell, auth guard and login"`.
+- [x] **Step 1: Viết test fail** — `RequireAuth.test.tsx`: không token → render login text; có token hợp lệ → render children. `LoginPage.test.tsx`: submit form gọi API (mock) và lưu token.
+- [x] **Step 2: Chạy, xác nhận FAIL** — `npm --prefix web test` → FAIL do component chưa có.
+- [x] **Step 3: Implement** — AntD `Form`, `Layout` sider (Dashboard/Workflows/Secrets), header email + logout; `ConfigProvider` locale `viVN`; QueryClient mặc định `retry: 1`, `refetchOnWindowFocus: false`.
+- [x] **Step 4: Chạy, xác nhận PASS** — `npm --prefix web test` → PASS; build PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(web): app shell, auth guard and login"`.
 
 ### Task 7: Validate graph phía client
 
