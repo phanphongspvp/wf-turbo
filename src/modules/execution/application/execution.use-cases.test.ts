@@ -36,6 +36,7 @@ function fakeRepo(overrides: Partial<ExecutionRepository> = {}): ExecutionReposi
     replaceActiveAndCreatePending: unused,
     cancel: async () => null,
     listByWorkflow: unused,
+    listByUser: unused,
     listLogs: unused,
     markFinished: async () => 'STALE',
     cancelActiveByWorkflow: async () => 0,
@@ -66,6 +67,7 @@ const provider: WorkflowDefinitionProvider = {
   assertOwnership: async () => {
     throw new NotFoundError('Không tìm thấy Workflow.');
   },
+  listIdsByUser: async () => [],
 };
 
 const runner = new WorkflowRunner(

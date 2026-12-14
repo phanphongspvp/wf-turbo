@@ -163,6 +163,23 @@ export class ExecutionUseCases {
     });
   }
 
+  async listUserExecutions(params: {
+    userId: string;
+    cursor?: string;
+    limit: number;
+    status?: ExecutionStatus;
+  }): Promise<ExecutionListPage> {
+    const workflowIds = await this.workflowProvider.listIdsByUser(params.userId);
+    if (workflowIds.length === 0) {
+      return { data: [], pagination: { nextCursor: null, hasMore: false } };
+    }
+    return this.repo.listByUser(workflowIds, {
+      cursor: params.cursor,
+      limit: params.limit,
+      status: params.status,
+    });
+  }
+
   async listExecutionLogsForUser(params: {
     executionId: string;
     userId: string;

@@ -71,6 +71,22 @@ function registerCommandRoutes(app: FastifyInstance, useCases: ExecutionUseCases
 
 // Query: chỉ đọc, đi qua use-case để kiểm tra quyền sở hữu qua port (không gọi thẳng module khác)
 function registerQueryRoutes(app: FastifyInstance, useCases: ExecutionUseCases): void {
+  app.get('/executions', async (request, reply) => {
+    const { cursor, limit, status } = listQuerySchema.parse(request.query);
+
+    const page = await useCases.listUserExecutions({
+      userId: getAuthUser(request).sub,
+      cursor,
+      limit,
+      status,
+    });
+
+    return reply.status(200).send({
+      data: page.data.map(toExecutionSummary),
+      pagination: page.pagination,
+    });
+  });
+
   app.get('/workflows/:id/executions', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
     const { cursor, limit, status } = listQuerySchema.parse(request.query);

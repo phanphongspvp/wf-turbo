@@ -6,6 +6,7 @@ const REDACTED = '[REDACTED]';
 export interface ExecutionSummaryResponse {
   id: string;
   workflowId: string;
+  workflowName: string;
   workflowVersion: number;
   triggerType: string;
   status: string;
@@ -87,6 +88,7 @@ export function toExecutionSummary(record: ExecutionRecord): ExecutionSummaryRes
   return {
     id: record.id,
     workflowId: record.workflowId,
+    workflowName: record.workflowSnapshot.name,
     workflowVersion: record.workflowVersion,
     triggerType: record.triggerType,
     status: record.status,

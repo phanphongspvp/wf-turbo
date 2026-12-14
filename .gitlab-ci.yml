@@ -32,6 +32,20 @@ build-and-lint:
     - npm run debt:check
     - npm run techdebt:check
 
+web:
+  stage: check
+  cache:
+    key:
+      files:
+        - web/package-lock.json
+    paths:
+      - web/node_modules/
+  before_script:
+    - cd web && npm ci
+  script:
+    - npm run build
+    - npm test
+
 test:
   stage: test
   services:

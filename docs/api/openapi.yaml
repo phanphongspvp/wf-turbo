@@ -188,6 +188,34 @@ paths:
         '200':
           description: Danh sách Execution theo thời gian mới nhất
 
+  /executions:
+    get:
+      tags: [Executions]
+      summary: Lịch sử execution xuyên workflow của người dùng hiện tại
+      description: Chỉ gồm execution thuộc workflow chưa xóa mềm của user, mới nhất trước.
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ExecutionStatus'
+      responses:
+        '200':
+          description: Danh sách execution (phân trang cursor)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExecutionSummary'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
   /executions/{id}:
     parameters:
       - $ref: '#/components/parameters/ResourceId'
@@ -473,7 +501,7 @@ components:
           type: string
           example: /api/v1/executions/550e8400-e29b-41d4-a716-446655440000
 
-    ExecutionDetail:
+    ExecutionSummary:
       type: object
       properties:
         id:
@@ -482,6 +510,9 @@ components:
         workflowId:
           type: string
           format: uuid
+        workflowName:
+          type: string
+          description: Tên workflow tại thời điểm chạy (lấy từ snapshot).
         workflowVersion:
           type: integer
         triggerType:
@@ -516,45 +547,61 @@ components:
         createdAt:
           type: string
           format: date-time
-        steps:
-          type: array
-          description: >-
-            Chỉ gồm các bước đã bắt đầu. `status` của bước: RUNNING, SUCCEEDED, FAILED, CANCELLED
-            (bị cắt ngang vì execution bị hủy hoặc bị REPLACE). `attempt`: lượt chạy của execution
-            mà bước thuộc về; khi worker shutdown, job được trả về hàng đợi và chạy lại ở lượt sau (ADR-004).
-            `input.headers` được che `[REDACTED]` để không lộ secret.
-          items:
-            type: object
-            properties:
-              id:
-                type: string
-                format: uuid
-              stepKey:
-                type: string
-              stepType:
-                $ref: '#/components/schemas/StepType'
-              attempt:
-                type: integer
-              status:
-                type: string
-                enum: [RUNNING, SUCCEEDED, FAILED, CANCELLED]
-              input:
+
+    Pagination:
+      type: object
+      required: [nextCursor, hasMore]
+      properties:
+        nextCursor:
+          type: string
+          nullable: true
+        hasMore:
+          type: boolean
+
+    ExecutionDetail:
+      allOf:
+        - $ref: '#/components/schemas/ExecutionSummary'
+        - type: object
+          properties:
+            steps:
+              type: array
+              description: >-
+                Chỉ gồm các bước đã bắt đầu. `status` của bước: RUNNING, SUCCEEDED, FAILED, CANCELLED
+                (bị cắt ngang vì execution bị hủy hoặc bị REPLACE). `attempt`: lượt chạy của execution
+                mà bước thuộc về; khi worker shutdown, job được trả về hàng đợi và chạy lại ở lượt sau (ADR-004).
+                `input.headers` được che `[REDACTED]` để không lộ secret.
+              items:
                 type: object
-                nullable: true
-              output:
-                type: object
-                nullable: true
-              errorMessage:
-                type: string
-                nullable: true
-              startedAt:
-                type: string
-                format: date-time
-                nullable: true
-              finishedAt:
-                type: string
-                format: date-time
-                nullable: true
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  stepKey:
+                    type: string
+                  stepType:
+                    $ref: '#/components/schemas/StepType'
+                  attempt:
+                    type: integer
+                  status:
+                    type: string
+                    enum: [RUNNING, SUCCEEDED, FAILED, CANCELLED]
+                  input:
+                    type: object
+                    nullable: true
+                  output:
+                    type: object
+                    nullable: true
+                  errorMessage:
+                    type: string
+                    nullable: true
+                  startedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  finishedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
 
     SecretInput:
       type: object

@@ -169,6 +169,20 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     workflowId: string,
     options: { cursor?: string; limit: number; status?: ExecutionStatus },
   ): Promise<ExecutionListPage> {
+    return this.listPage({ workflowId }, options);
+  }
+
+  async listByUser(
+    workflowIds: string[],
+    options: { cursor?: string; limit: number; status?: ExecutionStatus },
+  ): Promise<ExecutionListPage> {
+    return this.listPage({ workflowId: { in: workflowIds } }, options);
+  }
+
+  private async listPage(
+    baseWhere: Prisma.ExecutionWhereInput,
+    options: { cursor?: string; limit: number; status?: ExecutionStatus },
+  ): Promise<ExecutionListPage> {
     // limit đã được route validate (min 1, max 100) → không kẹp im lặng
     const { limit } = options;
     const decoded = options.cursor ? decodeCursor(options.cursor) : null;
@@ -179,7 +193,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     }
 
     const where: Prisma.ExecutionWhereInput = {
-      workflowId,
+      ...baseWhere,
       ...(options.status ? { status: options.status } : {}),
       ...(decoded
         ? {
@@ -213,10 +227,11 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   async listLogs(executionId: string, limit: number): Promise<unknown[]> {
     const rows = await prisma.executionLog.findMany({
       where: { executionId },
-      orderBy: { id: 'asc' },
+      orderBy: { id: 'desc' },
       take: limit,
     });
-    return rows.map((r) => ({
+    // Lấy `limit` dòng mới nhất nhưng trả theo thứ tự thời gian để client đọc từ trên xuống
+    return rows.reverse().map((r) => ({
       ...r,
       id: r.id.toString(),
     }));

@@ -28,6 +28,7 @@ describe('execution response mapper', () => {
     expect(summary).not.toHaveProperty('maxAttempts');
     expect(summary).not.toHaveProperty('workflowSnapshot');
     expect(summary.attempts).toBe(1);
+    expect(summary.workflowName).toBe('WF');
   });
 
   it('che value của header trong step.input, giữ tên header để debug', () => {

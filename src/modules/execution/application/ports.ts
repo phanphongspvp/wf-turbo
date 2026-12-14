@@ -44,6 +44,11 @@ export interface ExecutionRepository {
     workflowId: string,
     options: { cursor?: string; limit: number; status?: ExecutionStatus },
   ): Promise<ExecutionListPage>;
+  /** Lịch sử execution xuyên các workflow đã cho (workflow do module Workflow lọc theo user). */
+  listByUser(
+    workflowIds: string[],
+    options: { cursor?: string; limit: number; status?: ExecutionStatus },
+  ): Promise<ExecutionListPage>;
   listLogs(executionId: string, limit: number): Promise<unknown[]>;
   /**
    * Ghi kết quả cuối. FAILED + retryable + còn lượt → đưa về PENDING (RETRIED), set next_retry_at.
@@ -116,6 +121,8 @@ export interface WorkflowDefinitionProvider {
   }>;
   /** Chỉ kiểm tra quyền sở hữu (nhẹ hơn load cả definition), ném NotFoundError nếu không sở hữu. */
   assertOwnership(workflowId: string, userId: string): Promise<void>;
+  /** Danh sách workflow chưa xóa mềm của user — để module khác lọc dữ liệu mà không query chéo bảng. */
+  listIdsByUser(userId: string): Promise<string[]>;
 }
 
 export type { RunnerClock, RunnerHttpClient };

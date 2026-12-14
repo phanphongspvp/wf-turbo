@@ -6,6 +6,9 @@
   "scripts": {
     "dev:api": "tsx watch src/entrypoints/server.ts",
     "dev:worker": "tsx watch src/entrypoints/worker.ts",
+    "dev:web": "npm --prefix web run dev",
+    "build:web": "npm --prefix web run build",
+    "test:web": "npm --prefix web run test",
     "build": "tsc --noEmit",
     "build:prod": "tsc -p tsconfig.build.json",
     "start": "node dist/entrypoints/server.js",
