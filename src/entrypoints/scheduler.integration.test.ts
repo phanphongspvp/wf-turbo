@@ -234,6 +234,55 @@ describe('Scheduler process — integration AC5–AC12', () => {
     expect(schedule.isActive).toBe(false);
   });
 
+  it('downtime dài quá 1000 slot — RUN_ONCE chạy slot gần nhất, gộp phần trước', async () => {
+    const now = new Date('2026-12-17T10:00:30.000Z');
+    const { workflowId } = await setup({
+      cronExpr: '* * * * *',
+      nextRunAt: new Date('2026-12-15T10:00:00.000Z'),
+      misfirePolicy: 'RUN_ONCE',
+    });
+
+    await runSchedulerTick(now);
+    const rows = await executionsFor(workflowId);
+    expect(rows).toHaveLength(2);
+    const pending = rows.find((row) => row.status === 'PENDING');
+    expect(pending?.scheduledAt?.toISOString()).toBe('2026-12-17T10:00:00.000Z');
+    const skipped = rows.find((row) => row.status === 'SKIPPED');
+    expect(skipped?.errorMessage).toContain('hơn');
+    expect(skipped?.errorMessage).toContain('lần hẹn');
+  });
+
+  it('downtime dài quá 1000 slot — SKIP gộp tại slot gần nhất', async () => {
+    const now = new Date('2026-12-17T10:00:30.000Z');
+    const { workflowId } = await setup({
+      cronExpr: '* * * * *',
+      nextRunAt: new Date('2026-12-15T10:00:00.000Z'),
+      misfirePolicy: 'SKIP',
+    });
+
+    await runSchedulerTick(now);
+    const rows = await executionsFor(workflowId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe('SKIPPED');
+    expect(rows[0]?.scheduledAt?.toISOString()).toBe('2026-12-17T10:00:00.000Z');
+    expect(rows[0]?.errorMessage).toContain('hơn 1000 lần hẹn');
+  });
+
+  it('không lấy được advisory lock → bỏ vòng, không tạo execution', async () => {
+    const now = new Date('2026-12-15T10:00:10.000Z');
+    const { workflowId } = await setup({
+      nextRunAt: new Date('2026-12-15T10:00:00.000Z'),
+    });
+
+    const stats = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(918273645::bigint)`;
+      return runSchedulerTick(now);
+    });
+    expect(stats.locked).toBe(false);
+    expect(stats.dueCount).toBe(0);
+    expect(await executionsFor(workflowId)).toHaveLength(0);
+  });
+
   it('lịch đã xoá mềm bị scheduler bỏ qua', async () => {
     const now = new Date('2026-12-15T10:00:10.000Z');
     const { workflowId, scheduleId } = await setup({

@@ -112,6 +112,15 @@ describe('Schedule routes — AC14, AC15, AC16', () => {
     });
     expect(badCron.statusCode).toBe(400);
 
+    const neverRuns = await app.inject({
+      method: 'POST',
+      url: `/api/v1/workflows/${workflowId}/schedules`,
+      headers: auth(token),
+      payload: { cronExpr: '0 0 31 2 *' },
+    });
+    expect(neverRuns.statusCode).toBe(400);
+    expect(neverRuns.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+
     const otherCreate = await app.inject({
       method: 'POST',
       url: `/api/v1/workflows/${otherWorkflowId}/schedules`,
@@ -189,6 +198,36 @@ describe('Schedule routes — AC14, AC15, AC16', () => {
       payload: { timezone: 'Invalid/Zone' },
     });
     expect(invalid.statusCode).toBe(400);
+
+    await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      headers: auth(token),
+      payload: { timezone: 'America/New_York' },
+    });
+    const second = await app.inject({
+      method: 'POST',
+      url: `/api/v1/workflows/${workflowId}/schedules`,
+      headers: auth(token),
+      payload: { cronExpr: '0 8 * * *' },
+    });
+    expect(second.statusCode).toBe(201);
+    expect(second.json()).toMatchObject({ timezone: 'America/New_York' });
+    const list = await app.inject({
+      method: 'GET',
+      url: `/api/v1/workflows/${workflowId}/schedules`,
+      headers: auth(token),
+    });
+    const oldSchedule = list.json().data.find((item: { id: string }) => item.id !== second.json().id);
+    expect(oldSchedule).toMatchObject({ timezone: 'Asia/Ho_Chi_Minh' });
+
+    const neverRunsPatch = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/schedules/${second.json().id}`,
+      headers: auth(token),
+      payload: { cronExpr: '0 0 31 2 *' },
+    });
+    expect(neverRunsPatch.statusCode).toBe(400);
   });
 });
 

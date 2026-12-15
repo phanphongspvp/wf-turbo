@@ -21,7 +21,14 @@ import type { ExecutionStatus, WorkflowStep } from '../api/types';
 import { ExecutionTable } from '../components/ExecutionTable';
 import { formatDateTime } from '../lib/format';
 
-const statuses: ExecutionStatus[] = ['PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED'];
+const statuses: ExecutionStatus[] = [
+  'PENDING',
+  'RUNNING',
+  'SUCCEEDED',
+  'FAILED',
+  'SKIPPED',
+  'CANCELLED',
+];
 
 export function WorkflowDetailPage() {
   const { id } = useParams();

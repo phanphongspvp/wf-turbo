@@ -74,6 +74,7 @@ describe('schedule cron — validate và liệt kê slot', () => {
     expect(() => validateCronExpr('0 */5 * * * *')).toThrow(/5 trường/);
     expect(() => validateCronExpr('*/5 * * *')).toThrow();
     expect(() => validateCronExpr('not a cron at all now')).toThrow();
+    expect(() => validateCronExpr('0 0 31 2 *')).toThrow(/không có lần chạy/);
   });
 
   it('validateTimezone từ chối IANA name không hợp lệ', () => {
@@ -106,6 +107,9 @@ describe('schedule cron — validate và liệt kê slot', () => {
     );
     expect(capped.slots).toHaveLength(1000);
     expect(capped.truncated).toBe(true);
+    expect(capped.slots[capped.slots.length - 1]?.toISOString()).toBe(
+      '2026-12-17T10:00:00.000Z',
+    );
   });
 });
 

@@ -100,9 +100,10 @@ mở transaction T
 
     nếu workflow đang tắt          → không ghi gì
     ngược lại:
-      nếu tre <= 5 phút            → chạy latest; older (nếu có) gộp 1 SKIPPED
-      nếu tre > 5 phút và SKIP     → toàn bộ slots gộp 1 SKIPPED tại latest
-      nếu tre > 5 phút và RUN_ONCE → chạy latest; older (nếu có) gộp 1 SKIPPED
+      if SKIP và (tre > 5 phút hoặc now - next_run_at > 5 phút)
+                                     → toàn bộ slots gộp 1 SKIPPED tại latest
+      ngược lại nếu RUN_ONCE trễ > 5 phút → chạy latest; older (nếu có) gộp 1 SKIPPED
+      ngược lại (trễ ≤ 5 phút)     → chạy latest; older (nếu có) gộp 1 SKIPPED
 
       "chạy" một slot:
         tạo execution PENDING (trigger=schedule, schedule_id, scheduled_at=slot)
@@ -115,9 +116,11 @@ kết thúc T → khoá tự nhả
 
 - Dòng `SKIPPED` gộp mang `scheduled_at` = slot cuối của nhóm; `error_message` ghi số lần lỡ và khoảng
   thời gian, ví dụ *"Bỏ qua 36 lần hẹn (07:00–09:55 15/12) do scheduler không hoạt động"*.
+- Lưu ý AC8: với `SKIP`, nếu cả cửa sổ đã quá hạn > 5 phút kể từ `next_run_at` thì bỏ toàn bộ slot (kể cả
+  slot vừa mới đến), ghi 1 dòng `SKIPPED` tại slot cuối.
 - Workflow đã bị xoá (không tìm thấy) → tắt lịch (`is_active = false`), không ghi execution.
-- Đếm `slots` bằng cách duyệt cron; giới hạn số lần duyệt để lịch mỗi phút sau downtime dài không làm
-  vòng quét chậm (lý do ghi "hơn N lần").
+- Khi downtime dài vượt giới hạn duyệt slot, giữ **các slot gần `now` nhất** (không giữ slot đầu) để slot
+  chạy bù/cuối kỳ luôn đúng; lý do ghi "hơn N lần".
 
 ### 6.4. Ranh giới module
 

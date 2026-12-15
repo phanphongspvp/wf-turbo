@@ -1,4 +1,5 @@
 import { Cron } from 'croner';
+import { ValidationError } from '../../shared/errors/app-error.js';
 
 const DEFAULT_SLOT_LIMIT = 1000;
 
@@ -13,23 +14,27 @@ function createCron(cronExpr: string, timezone?: string): Cron {
 export function validateCronExpr(cronExpr: string): void {
   const normalized = cronExpr.trim();
   if (normalized.split(/\s+/).length !== 5) {
-    throw new Error('Cron phải có đúng 5 trường');
+    throw new ValidationError('Cron phải có đúng 5 trường');
   }
+  let cron: Cron;
   try {
-    createCron(normalized);
+    cron = createCron(normalized);
   } catch {
-    throw new Error('Cron không hợp lệ');
+    throw new ValidationError('Cron không hợp lệ');
+  }
+  if (!cron.nextRun(new Date())) {
+    throw new ValidationError('Cron không có lần chạy nào');
   }
 }
 
 export function validateTimezone(timezone: string): void {
   if (timezone.startsWith('+') || timezone.startsWith('-')) {
-    throw new Error('Timezone phải là IANA name hợp lệ');
+    throw new ValidationError('Timezone phải là IANA name hợp lệ');
   }
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(new Date());
   } catch {
-    throw new Error('Timezone phải là IANA name hợp lệ');
+    throw new ValidationError('Timezone phải là IANA name hợp lệ');
   }
 }
 
@@ -38,7 +43,7 @@ export function nextRunAfter(cronExpr: string, timezone: string, after: Date): D
   validateTimezone(timezone);
   const next = createCron(cronExpr, timezone).nextRun(after);
   if (!next) {
-    throw new Error('Cron không có lần chạy kế tiếp');
+    throw new ValidationError('Cron không có lần chạy kế tiếp');
   }
   return next;
 }
@@ -60,13 +65,14 @@ export function listScheduleSlots(
   validateCronExpr(cronExpr);
   validateTimezone(timezone);
   const cron = createCron(cronExpr, timezone);
-  const inclusiveFrom = new Date(from.getTime() - 1);
+  const inclusiveTo = new Date(to.getTime() + 1);
   const runs = cron
-    .nextRuns(DEFAULT_SLOT_LIMIT + 1, inclusiveFrom)
-    .filter((d) => d.getTime() <= to.getTime());
+    .previousRuns(DEFAULT_SLOT_LIMIT + 1, inclusiveTo)
+    .filter((d) => d.getTime() >= from.getTime())
+    .reverse();
   const truncated = runs.length > DEFAULT_SLOT_LIMIT;
   return {
-    slots: truncated ? runs.slice(0, DEFAULT_SLOT_LIMIT) : runs,
+    slots: truncated ? runs.slice(-DEFAULT_SLOT_LIMIT) : runs,
     truncated,
   };
 }

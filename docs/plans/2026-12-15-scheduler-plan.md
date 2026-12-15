@@ -177,6 +177,6 @@
 
 - [x] Chạy đủ: `npm run build`, `npm run lint`, `npm run debt:check`, `npm run techdebt:check`, `npm test`, `npm run test:web`.
 - [x] Manual: chạy API + worker + 2 scheduler, tạo lịch `*/1 * * * *`, tắt 1 scheduler giữa chừng, kiểm DB không trùng execution (unique slot).
-- [ ] Dispatch subagent review toàn bộ dải commit theo `requesting-code-review` (AGENTS.md §3, Review Focus); xử lý Critical/Important.
-- [ ] Cập nhật checkbox `GOALS.md`.
-- [ ] Commit cuối `chore: verify scheduler phase 4C (G9)`.
+- [x] Dispatch subagent review toàn bộ dải commit theo `requesting-code-review` (AGENTS.md §3, Review Focus); xử lý Critical/Important.
+- [x] Cập nhật checkbox `GOALS.md`.
+- [x] Commit cuối `chore: verify scheduler phase 4C (G9)`.

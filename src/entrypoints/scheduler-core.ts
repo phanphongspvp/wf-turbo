@@ -167,7 +167,7 @@ async function processSchedule(
       await recordSkippedGroup(
         schedule,
         older,
-        buildSkipReason(older, schedule.timezone, false),
+        buildSkipReason(older, schedule.timezone, truncated),
         stats,
       );
     }

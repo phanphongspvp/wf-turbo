@@ -45,6 +45,8 @@
 4. **Nếu server tắt lúc đến giờ chạy thì xử lý thế nào?**
    So với slot cuối: trễ ≤ 5 phút chạy bình thường; trễ > 5 phút:
    - `SKIP`: bỏ toàn bộ lần lỡ, ghi **1** dòng `SKIPPED` gộp (nêu số lần + khoảng giờ) và không tạo `PENDING`.
+     Với `SKIP`, nếu `next_run_at` đã trễ > 5 phút thì cả cửa sổ (kể cả slot mới nhất) bị bỏ (AC8).
+   - Downtime dài vượt giới hạn 1000 slot: chỉ duyệt các slot gần `now` nhất, lý do ghi "hơn N lần".
    - `RUN_ONCE`: chạy bù **1** lần cho slot gần nhất, các slot trước gộp **1** dòng `SKIPPED`.
    Workflow đang tắt: bỏ lặng lẽ nhưng vẫn dời `next_run_at`; workflow bị xoá: tắt lịch.
    Nếu lần chạy bị chặn bởi `FORBID`, ghi một dòng `SKIPPED` với lý do `FORBID`.

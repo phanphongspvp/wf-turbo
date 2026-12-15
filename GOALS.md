@@ -73,6 +73,6 @@
 
 ## G9. Kiểm chứng & review
 
-- [ ] `npm run build`, `npm run lint`, `npm run debt:check`, `npm run techdebt:check`, `npm test`, `npm run test:web` đều pass.
-- [ ] Chạy thử thủ công: API + worker + 2 scheduler; tạo lịch `*/1 * * * *`; tắt 1 scheduler giữa chừng → không trùng execution.
-- [ ] Code review (skill `requesting-code-review`).
+- [x] `npm run build`, `npm run lint`, `npm run debt:check`, `npm run techdebt:check`, `npm test`, `npm run test:web` đều pass.
+- [x] Chạy thử thủ công: API + worker + 2 scheduler; tạo lịch `*/1 * * * *`; tắt 1 scheduler giữa chừng → không trùng execution.
+- [x] Code review (skill `requesting-code-review`).
