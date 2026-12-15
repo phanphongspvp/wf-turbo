@@ -21,6 +21,15 @@ export interface ScheduleDTO {
   updatedAt: Date;
 }
 
+export interface DueScheduleDTO {
+  id: string;
+  workflowId: string;
+  cronExpr: string;
+  timezone: string;
+  misfirePolicy: string;
+  nextRunAt: Date;
+}
+
 function toScheduleDTO(row: Schedule): ScheduleDTO {
   return {
     id: row.id,
@@ -123,6 +132,36 @@ class ScheduleService {
     await prisma.schedule.update({
       where: { id: scheduleId },
       data: { deletedAt: new Date(), isActive: false },
+    });
+  }
+
+  async findDue(now: Date, limit: number): Promise<DueScheduleDTO[]> {
+    const rows = await prisma.schedule.findMany({
+      where: { isActive: true, deletedAt: null, nextRunAt: { lte: now } },
+      orderBy: { nextRunAt: 'asc' },
+      take: limit,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      workflowId: row.workflowId,
+      cronExpr: row.cronExpr,
+      timezone: row.timezone,
+      misfirePolicy: row.misfirePolicy,
+      nextRunAt: row.nextRunAt,
+    }));
+  }
+
+  async advance(scheduleId: string, nextRunAt: Date, lastRunAt: Date): Promise<void> {
+    await prisma.schedule.update({
+      where: { id: scheduleId },
+      data: { nextRunAt, lastRunAt },
+    });
+  }
+
+  async deactivate(scheduleId: string): Promise<void> {
+    await prisma.schedule.updateMany({
+      where: { id: scheduleId },
+      data: { isActive: false },
     });
   }
 }

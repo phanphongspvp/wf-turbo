@@ -57,10 +57,10 @@
 
 ## G7. Process scheduler
 
-- [ ] `src/entrypoints/scheduler.ts`: poll 5 giây, `pg_try_advisory_xact_lock`, ngưỡng misfire 5 phút,
+- [x] `src/entrypoints/scheduler.ts`: poll 5 giây, `pg_try_advisory_xact_lock`, ngưỡng misfire 5 phút,
       gộp `SKIPPED`, dời `next_run_at`, workflow tắt thì bỏ lặng lẽ, workflow mất thì tắt lịch.
-- [ ] Graceful shutdown: SIGTERM → làm xong vòng hiện tại rồi thoát.
-- [ ] npm script `dev:scheduler`, `start:scheduler`.
+- [x] Graceful shutdown: SIGTERM → làm xong vòng hiện tại rồi thoát.
+- [x] npm script `dev:scheduler`, `start:scheduler`.
 
 **Xong khi:** AC 5–12 pass (integration, DB thật).
 

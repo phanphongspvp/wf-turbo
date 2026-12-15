@@ -9,7 +9,7 @@ eventBus.on<{ workflowId: string }>('workflow.deleted', async ({ workflowId }) =
 
 export { scheduleRoutes } from './schedule.routes.js';
 export { scheduleService } from './schedule.service.js';
-export type { ScheduleDTO } from './schedule.service.js';
+export type { ScheduleDTO, DueScheduleDTO } from './schedule.service.js';
 export type {
   CreateScheduleInput,
   UpdateScheduleInput,

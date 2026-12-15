@@ -6,6 +6,7 @@
   "scripts": {
     "dev:api": "tsx watch src/entrypoints/server.ts",
     "dev:worker": "tsx watch src/entrypoints/worker.ts",
+    "dev:scheduler": "tsx watch src/entrypoints/scheduler.ts",
     "dev:web": "npm --prefix web run dev",
     "build:web": "npm --prefix web run build",
     "test:web": "npm --prefix web run test",
@@ -13,6 +14,7 @@
     "build:prod": "tsc -p tsconfig.build.json",
     "start": "node dist/entrypoints/server.js",
     "start:worker": "node dist/entrypoints/worker.js",
+    "start:scheduler": "node dist/entrypoints/scheduler.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint",

@@ -2,6 +2,7 @@ import { eventBus } from '../../shared/events/event-bus.js';
 import { secretService } from '../secret/index.js';
 import { workflowService } from '../workflow/index.js';
 import { ExecutionUseCases } from './application/execution.use-cases.js';
+import { ScheduledExecutionUseCase } from './application/scheduled-execution.use-case.js';
 import { WorkflowRunner } from './domain/workflow-runner.js';
 import { createExecutionRoutes } from './http/execution.routes.js';
 import { FetchHttpClient, SystemClock } from './infrastructure/fetch-http-client.js';
@@ -22,7 +23,10 @@ export const executionUseCases = new ExecutionUseCases(
 );
 
 export const executionRoutes = createExecutionRoutes(executionUseCases);
-export { ScheduledExecutionUseCase } from './application/scheduled-execution.use-case.js';
+export const scheduledExecutionUseCase = new ScheduledExecutionUseCase(
+  executionRepo,
+  workflowService,
+);
 export type { ScheduleExecutionOutcome } from './application/ports.js';
 
 // Phá phụ thuộc vòng (Bài 3): lắng nghe event workflow.deleted để tự hủy execution đang hoạt động
