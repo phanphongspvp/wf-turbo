@@ -11,7 +11,8 @@ describe('scheduler.ts graceful shutdown', () => {
   it('SIGTERM → làm xong vòng hiện tại rồi thoát mã 0', async () => {
     const child = spawn(process.execPath, ['--import', 'tsx', 'src/entrypoints/scheduler.ts'], {
       cwd: process.cwd(),
-      env: process.env,
+      // Test đọc log của tiến trình con → ép LOG_LEVEL, không kế thừa "silent" từ hook/CI
+      env: { ...process.env, LOG_LEVEL: 'info' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
