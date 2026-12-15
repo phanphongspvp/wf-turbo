@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { prisma } from '../../shared/db/prisma.js';
 import { ConflictError, UnauthorizedError } from '../../shared/errors/app-error.js';
-import { authService } from './auth.service.js';
+import { authService, getUserTimezone } from './auth.service.js';
 
 describe('AuthService (PostgreSQL)', () => {
   const runId = Date.now();
@@ -40,5 +40,15 @@ describe('AuthService (PostgreSQL)', () => {
     await expect(
       authService.verifyCredentials({ email: ghostEmail, password }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('timezone mặc định UTC; updateTimezone đổi và getUserTimezone đọc đúng', async () => {
+    const user = await authService.verifyCredentials({ email, password });
+    await expect(getUserTimezone(user.id)).resolves.toBe('UTC');
+
+    const updated = await authService.updateTimezone(user.id, 'Asia/Ho_Chi_Minh');
+    expect(updated).toMatchObject({ id: user.id, email, timezone: 'Asia/Ho_Chi_Minh' });
+    await expect(authService.getMe(user.id)).resolves.toMatchObject({ timezone: 'Asia/Ho_Chi_Minh' });
+    await expect(getUserTimezone(user.id)).resolves.toBe('Asia/Ho_Chi_Minh');
   });
 });

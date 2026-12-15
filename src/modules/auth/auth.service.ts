@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../shared/db/prisma.js';
-import { ConflictError, UnauthorizedError } from '../../shared/errors/app-error.js';
+import { ConflictError, NotFoundError, UnauthorizedError } from '../../shared/errors/app-error.js';
 import type { AuthCredentialsInput } from './auth.schema.js';
 
 export interface AuthUserDTO {
@@ -9,6 +9,14 @@ export interface AuthUserDTO {
   email: string;
   createdAt: Date;
 }
+
+export interface MeDTO {
+  id: string;
+  email: string;
+  timezone: string;
+}
+
+const meSelect = { id: true, email: true, timezone: true } as const;
 
 // bcrypt hash của một mật khẩu ngẫu nhiên cố định: dùng để tiêu tốn cùng thời gian khi
 // email không tồn tại, tránh lộ email qua chênh lệch thời gian phản hồi.
@@ -54,6 +62,44 @@ class AuthService {
 
     return { id: user.id, email: user.email, createdAt: user.createdAt };
   }
+
+  async getMe(userId: string): Promise<MeDTO> {
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: meSelect });
+    if (!user) {
+      throw new NotFoundError('Không tìm thấy người dùng.');
+    }
+    return user;
+  }
+
+  async updateTimezone(userId: string, timezone: string): Promise<MeDTO> {
+    try {
+      return await prisma.user.update({
+        where: { id: userId },
+        data: { timezone },
+        select: meSelect,
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+        throw new NotFoundError('Không tìm thấy người dùng.');
+      }
+      throw err;
+    }
+  }
+
+  async getUserTimezone(userId: string): Promise<string> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { timezone: true },
+    });
+    if (!user) {
+      throw new NotFoundError('Không tìm thấy người dùng.');
+    }
+    return user.timezone;
+  }
 }
 
 export const authService = new AuthService();
+
+export function getUserTimezone(userId: string): Promise<string> {
+  return authService.getUserTimezone(userId);
+}

@@ -36,8 +36,8 @@
 
 ## G4. Timezone tài khoản (module `auth`)
 
-- [ ] `GET /api/v1/me`, `PATCH /api/v1/me` (kiểm tra IANA name).
-- [ ] `getUserTimezone(userId)` export qua `auth/index.ts`.
+- [x] `GET /api/v1/me`, `PATCH /api/v1/me` (kiểm tra IANA name).
+- [x] `getUserTimezone(userId)` export qua `auth/index.ts`.
 
 **Xong khi:** phần timezone của AC 16 pass.
 
