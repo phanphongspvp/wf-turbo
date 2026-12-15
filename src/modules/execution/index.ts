@@ -22,6 +22,8 @@ export const executionUseCases = new ExecutionUseCases(
 );
 
 export const executionRoutes = createExecutionRoutes(executionUseCases);
+export { ScheduledExecutionUseCase } from './application/scheduled-execution.use-case.js';
+export type { ScheduleExecutionOutcome } from './application/ports.js';
 
 // Phá phụ thuộc vòng (Bài 3): lắng nghe event workflow.deleted để tự hủy execution đang hoạt động
 eventBus.on<{ workflowId: string }>('workflow.deleted', async ({ workflowId }) => {

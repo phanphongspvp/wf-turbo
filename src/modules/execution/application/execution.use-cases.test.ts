@@ -46,6 +46,8 @@ function fakeRepo(overrides: Partial<ExecutionRepository> = {}): ExecutionReposi
     failStepRecord: unused,
     abortStepRecord: unused,
     appendLog: unused,
+    createScheduledPending: unused,
+    createScheduledSkipped: unused,
     ...overrides,
   };
 }

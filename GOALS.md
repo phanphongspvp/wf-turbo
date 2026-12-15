@@ -50,8 +50,8 @@
 
 ## G6. Tạo execution từ lịch (module `execution`)
 
-- [ ] Use-case nhận `scheduleId`, `scheduledAt`; trả kết quả `CREATED` / `FORBIDDEN_BY_POLICY` / `DUPLICATE_SLOT` / `WORKFLOW_INACTIVE`.
-- [ ] Use-case ghi dòng `SKIPPED` kèm lý do.
+- [x] Use-case nhận `scheduleId`, `scheduledAt`; trả kết quả `CREATED` / `FORBIDDEN_BY_POLICY` / `DUPLICATE_SLOT` / `WORKFLOW_INACTIVE`.
+- [x] Use-case ghi dòng `SKIPPED` kèm lý do.
 
 **Xong khi:** test use-case cho cả 4 kết quả pass; không có import chéo module.
 

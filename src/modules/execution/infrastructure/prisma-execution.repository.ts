@@ -4,9 +4,13 @@ import { prisma } from '../../../shared/db/prisma.js';
 import { AppError, ValidationError } from '../../../shared/errors/app-error.js';
 import type {
   CreateExecutionParams,
+  CreateScheduledExecutionParams,
+  CreateScheduledSkippedParams,
   ExecutionListPage,
   ExecutionRepository,
   FinishOutcome,
+  ScheduledCreateResult,
+  ScheduledSkipResult,
 } from '../application/ports.js';
 import type {
   ConcurrencyPolicy,
@@ -16,6 +20,7 @@ import type {
 } from '../domain/execution-types.js';
 import { toExecutionRecord } from './execution.mapper.js';
 import { finishExecution, type FinishOptions } from './prisma-execution.finish.js';
+import * as scheduledWrites from './prisma-execution.scheduled.js';
 import * as stepWrites from './prisma-execution-step.writes.js';
 
 const ACTIVE_STATUSES: ExecutionStatus[] = ['PENDING', 'RUNNING'];
@@ -35,6 +40,8 @@ function toCreateData(params: CreateExecutionParams): Prisma.ExecutionUncheckedC
     triggerType: params.triggerType,
     concurrencyPolicy: params.concurrencyPolicy,
     idempotencyKey: params.idempotencyKey ?? null,
+    scheduleId: params.scheduleId ?? null,
+    scheduledAt: params.scheduledAt ?? null,
     status: 'PENDING',
   };
 }
@@ -117,6 +124,14 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     } catch (err) {
       return this.resolveUniqueViolation(params, err);
     }
+  }
+
+  createScheduledPending(params: CreateScheduledExecutionParams): Promise<ScheduledCreateResult> {
+    return scheduledWrites.createScheduledPending(params);
+  }
+
+  createScheduledSkipped(params: CreateScheduledSkippedParams): Promise<ScheduledSkipResult> {
+    return scheduledWrites.createScheduledSkipped(params);
   }
 
   /**

@@ -15,7 +15,37 @@ export interface CreateExecutionParams {
   triggerType: TriggerType;
   concurrencyPolicy: ConcurrencyPolicy;
   idempotencyKey?: string;
+  scheduleId?: string;
+  scheduledAt?: Date;
 }
+
+export type ScheduleExecutionOutcome =
+  | 'CREATED'
+  | 'FORBIDDEN_BY_POLICY'
+  | 'DUPLICATE_SLOT'
+  | 'WORKFLOW_INACTIVE';
+
+export interface CreateScheduledExecutionParams {
+  workflowId: string;
+  workflowVersion: number;
+  workflowSnapshot: WorkflowSnapshot;
+  concurrencyPolicy: ConcurrencyPolicy;
+  scheduleId: string;
+  scheduledAt: Date;
+}
+
+export type ScheduledCreateResult =
+  | { outcome: 'CREATED'; execution: ExecutionRecord }
+  | { outcome: 'DUPLICATE_SLOT' }
+  | { outcome: 'FORBIDDEN_BY_POLICY' };
+
+export interface CreateScheduledSkippedParams extends CreateScheduledExecutionParams {
+  reason: string;
+}
+
+export type ScheduledSkipResult =
+  | { outcome: 'CREATED'; execution: ExecutionRecord }
+  | { outcome: 'DUPLICATE_SLOT' };
 
 export type FinishOutcome = 'SUCCEEDED' | 'FAILED' | 'RETRIED' | 'STALE';
 
@@ -38,6 +68,8 @@ export interface ExecutionRepository {
   createPending(params: CreateExecutionParams): Promise<ExecutionRecord>;
   /** REPLACE: hủy execution đang hoạt động rồi tạo execution mới trong cùng một transaction. */
   replaceActiveAndCreatePending(params: CreateExecutionParams): Promise<ExecutionRecord>;
+  createScheduledPending(params: CreateScheduledExecutionParams): Promise<ScheduledCreateResult>;
+  createScheduledSkipped(params: CreateScheduledSkippedParams): Promise<ScheduledSkipResult>;
   /** Hủy nếu còn PENDING/RUNNING; trả null nếu trạng thái đã đổi trước đó. */
   cancel(executionId: string): Promise<ExecutionRecord | null>;
   listByWorkflow(
@@ -106,19 +138,18 @@ export interface JobQueue {
   release(executionId: string, lockVersion: number): Promise<boolean>;
 }
 
+export interface WorkflowDefinition {
+  id: string;
+  userId: string;
+  name: string;
+  version: number;
+  isActive: boolean;
+  concurrencyPolicy: ConcurrencyPolicy;
+  steps: SnapshotStep[];
+}
+
 export interface WorkflowDefinitionProvider {
-  getDefinition(
-    workflowId: string,
-    userId?: string,
-  ): Promise<{
-    id: string;
-    userId: string;
-    name: string;
-    version: number;
-    isActive: boolean;
-    concurrencyPolicy: ConcurrencyPolicy;
-    steps: SnapshotStep[];
-  }>;
+  getDefinition(workflowId: string, userId?: string): Promise<WorkflowDefinition>;
   /** Chỉ kiểm tra quyền sở hữu (nhẹ hơn load cả definition), ném NotFoundError nếu không sở hữu. */
   assertOwnership(workflowId: string, userId: string): Promise<void>;
   /** Danh sách workflow chưa xóa mềm của user — để module khác lọc dữ liệu mà không query chéo bảng. */
