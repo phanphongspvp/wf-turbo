@@ -29,8 +29,8 @@
 
 ## G3. Tính lịch bằng croner
 
-- [ ] Cài `croner` (v11+). Hàm tính `next_run_at` sau một thời điểm, và liệt kê các lần hẹn trong một khoảng (có giới hạn).
-- [ ] Test DST với `America/New_York` và `Asia/Ho_Chi_Minh`.
+- [x] Cài `croner` (v11+). Hàm tính `next_run_at` sau một thời điểm, và liệt kê các lần hẹn trong một khoảng (có giới hạn).
+- [x] Test DST với `America/New_York` và `Asia/Ho_Chi_Minh`.
 
 **Xong khi:** AC 1–4 pass.
 

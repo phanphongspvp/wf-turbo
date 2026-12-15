@@ -8,3 +8,9 @@ eventBus.on<{ workflowId: string }>('workflow.deleted', async ({ workflowId }) =
 });
 
 export { scheduleService } from './schedule.service.js';
+export {
+  listScheduleSlots,
+  nextRunAfter,
+  validateCronExpr,
+  validateTimezone,
+} from './schedule.cron.js';
