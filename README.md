@@ -11,7 +11,7 @@ Nền tảng tự động hóa Workflow và Job cá nhân được xây dựng t
 | **Phase 1** | Software Architecture Fundamentals (C4, ADR, Modular Monolith) | ✅ Hoàn thành | [docs/architecture.md](./docs/architecture.md), [docs/adr/](./docs/adr/) |
 | **Phase 2** | Database Design & API Design (ERD, Schema, Indexing, OpenAPI) | ✅ Hoàn thành | [docs/database/](./docs/database/), [docs/api/](./docs/api/) |
 | **Phase 3** | Core Workflow Application (V1 — Auth, Workflow, Execution Engine) | ✅ Hoàn thành | Auth, Workflow CRUD, HTTP/Condition/Delay, async execution, lịch sử & log |
-| **Phase 4** | Workflow Engine & Job Processing (Scheduler, Retry, Redis) | 🚧 Đang làm | ✅ Worker + Postgres queue `SKIP LOCKED`, lease/reaper, concurrency policy, retry có backoff. ❌ Scheduler (cron) chưa có, realtime update chưa có, chưa dùng Redis/BullMQ |
+| **Phase 4** | Workflow Engine & Job Processing (Scheduler, Retry, Redis) | 🚧 Đang làm | ✅ Worker + Postgres queue `SKIP LOCKED`, lease/reaper, concurrency policy, retry có backoff, scheduler cron (croner + timezone/DST, advisory lock, misfire `SKIP`/`RUN_ONCE`, `SKIPPED`). ❌ Realtime update chưa có, chưa dùng Redis/BullMQ |
 | **Phase 5** | Reliability & Security (Idempotency, Rate Limit, Encryption, SSRF) | 🚧 Đang làm | ✅ Idempotency-Key, transactional outbox, graceful shutdown, SSRF, secrets AES-256-GCM, rate limit. ❌ DLQ chuyên dụng (outbox bỏ qua event sau 10 lần lỗi), circuit breaker, Failure Test Report, audit log, RBAC |
 | **Phase 6** | Production & Observability (CI/CD, Prometheus, Grafana, Backup) | 🚧 Mới bắt đầu | ✅ Dockerfile, CI GitLab, health check, structured log + requestId. ❌ Metrics/tracing, reverse proxy/TLS, backup & restore, load test |
 
@@ -55,11 +55,15 @@ docker compose up -d
 npx prisma migrate deploy
 npm run db:generate
 
-# 5. Chạy API (Terminal 1), Worker (Terminal 2), Web (Terminal 3)
-npm run dev:api
-npm run dev:worker
-npm run dev:web   # http://localhost:5173, proxy /api → :3000
+# 5. Chạy 3 process backend + Web (mỗi lệnh ở một terminal)
+npm run dev:api        # API          :3000
+npm run dev:worker     # Worker       (nhặt execution PENDING)
+npm run dev:scheduler  # Scheduler    (quét lịch cron mỗi 5 giây)
+npm run dev:web        # Web          :5173, proxy /api → :3000
 ```
+
+Production (`npm run build:prod` trước): `npm start` (API), `npm run start:worker`, `npm run start:scheduler`.
+Có thể chạy nhiều Worker và nhiều Scheduler song song; scheduler dùng advisory lock + unique slot để không tạo trùng execution.
 
 **Reset toàn bộ DB dev** (xóa sạch dữ liệu rồi chạy lại mọi migration; chỉ dùng cho DB dev, không bao giờ chạy trên production):
 
@@ -109,11 +113,11 @@ Nợ kỹ thuật chỉ được giảm: thêm warning mới (complexity, hàm d
 ├── notes/                # Ghi chú lý thuyết theo từng Phase
 ├── prisma/               # Prisma schema & SQL migrations
 ├── src/
-│   ├── entrypoints/      # api.ts, worker.ts (các process độc lập; scheduler.ts là việc tiếp theo)
+│   ├── entrypoints/      # server.ts (API), worker.ts, scheduler.ts (3 process độc lập)
 │   ├── modules/
 │   │   ├── auth/         # Layered: đăng ký, đăng nhập, JWT middleware
 │   │   ├── workflow/     # Layered: CRUD workflow, Zod validation 3 loại node
-│   │   ├── schedule/     # Layered: sở hữu bảng schedules (mới có tắt lịch khi xóa workflow)
+│   │   ├── schedule/     # Layered: CRUD lịch cron, tính next_run_at/slots bằng croner
 │   │   ├── secret/       # Layered: secret mã hóa AES-256-GCM, tham chiếu ${secret:<name>}
 │   │   └── execution/    # Clean Architecture: domain, application, infrastructure, http
 │   └── shared/           # Hạ tầng dùng chung: db, config, errors, events, logger

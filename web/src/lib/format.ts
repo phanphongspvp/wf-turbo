@@ -6,6 +6,7 @@ export const statusColor: Record<ExecutionStatus, string> = {
   RUNNING: 'processing',
   SUCCEEDED: 'green',
   FAILED: 'red',
+  SKIPPED: 'default',
   CANCELLED: 'default',
 };
 

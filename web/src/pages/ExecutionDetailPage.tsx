@@ -160,8 +160,17 @@ export function ExecutionDetailPage() {
           <Descriptions.Item label="Bắt đầu">{formatDateTime(data.startedAt)}</Descriptions.Item>
           <Descriptions.Item label="Kết thúc">{formatDateTime(data.finishedAt)}</Descriptions.Item>
           <Descriptions.Item label="Retry kế tiếp">{formatDateTime(data.nextRetryAt)}</Descriptions.Item>
-          <Descriptions.Item label="Lỗi cuối" span={3}>
-            {data.errorMessage ? <Typography.Text type="danger">{data.errorMessage}</Typography.Text> : '—'}
+          <Descriptions.Item
+            label={data.status === 'SKIPPED' ? 'Lý do bỏ qua' : 'Lỗi cuối'}
+            span={3}
+          >
+            {data.errorMessage ? (
+              <Typography.Text type={data.status === 'SKIPPED' ? undefined : 'danger'}>
+                {data.errorMessage}
+              </Typography.Text>
+            ) : (
+              '—'
+            )}
           </Descriptions.Item>
         </Descriptions>
       </Card>

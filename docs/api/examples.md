@@ -190,3 +190,36 @@ Idempotency-Key: 9f1c2e3d-4a5b-6c7d-8e9f-0a1b2c3d4e5f
 ```
 
 > Khi xem lại execution, `input.headers` được trả về dưới dạng `{ "Authorization": "[REDACTED]" }` để không lộ secret.
+
+---
+
+## 6. Lịch cron & timezone tài khoản (ADR-009)
+
+**Request:** `PATCH /api/v1/me`
+```json
+{ "timezone": "Asia/Ho_Chi_Minh" }
+```
+
+**Request:** `POST /api/v1/workflows/b7a1f3e0-1c2d-4e5f-8a9b-0c1d2e3f4a5b/schedules`
+```json
+{ "cronExpr": "0 8 * * *", "misfirePolicy": "SKIP" }
+```
+
+**Response:** `201 Created`
+```json
+{
+  "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "workflowId": "b7a1f3e0-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+  "cronExpr": "0 8 * * *",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "misfirePolicy": "SKIP",
+  "isActive": true,
+  "nextRunAt": "2026-12-16T01:00:00.000Z",
+  "lastRunAt": null,
+  "createdAt": "2026-12-05T14:10:00.000Z",
+  "updatedAt": "2026-12-05T14:10:00.000Z"
+}
+```
+
+> Scheduler tạo execution `PENDING` với `triggerType: "schedule"`, `scheduleId`, `scheduledAt` = slot gốc.
+> Khi lần hẹn bị lỡ hoặc bị `FORBID` chặn, lịch sử có dòng `status: "SKIPPED"` và lý do ở `errorMessage`.

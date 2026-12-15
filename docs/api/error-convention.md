@@ -39,12 +39,16 @@ Mọi response lỗi (`4xx` và `5xx`) đều trả về đúng một cấu trú
 - **`409 Conflict`**: Xung đột trạng thái hoặc tài nguyên:
   - `EMAIL_ALREADY_EXISTS`
   - `SECRET_ALREADY_EXISTS` (trùng tên secret của cùng user)
-  - `EXECUTION_NOT_RETRYABLE` (cố retry Execution không ở trạng thái `FAILED`)
+  - `EXECUTION_NOT_RETRYABLE` (cố retry Execution không ở trạng thái `FAILED`, kể cả `SKIPPED`)
   - `EXECUTION_NOT_CANCELLABLE` (cố hủy Execution đã kết thúc: `SUCCEEDED` / `FAILED` / `CANCELLED`)
   - `WORKFLOW_VERSION_CONFLICT` (dữ liệu workflow vừa bị request khác cập nhật — optimistic lock theo `version`)
   - `CONCURRENT_LIMIT_EXCEEDED` (vượt quá số Execution chạy song song cho phép — workflow `FORBID` đang có Execution hoạt động; `details[0]` = `{ field: "activeExecutionId", reason: "<uuid>" }`, xem ADR-003)
-- **`422 Unprocessable Entity`** (`WORKFLOW_INACTIVE`): Dữ liệu đúng cú pháp nhưng không thể xử lý theo luật nghiệp vụ (vd: chạy một Workflow đang tắt).
+- **`422 Unprocessable Entity`**:
+  - `WORKFLOW_INACTIVE`: dữ liệu đúng cú pháp nhưng không thể xử lý theo luật nghiệp vụ (vd: chạy một Workflow đang tắt).
+  - `SCHEDULE_LIMIT_EXCEEDED`: tạo lịch thứ 11 chưa xoá cho cùng một workflow (tối đa 10).
 - **`429 Too Many Requests`** (`RATE_LIMITED`): vượt rate limit (hiện áp cho `/auth/register` và `/auth/login`), message kèm thời gian chờ.
+
+**Lưu ý lỗi validation mới:** `PATCH /me` với timezone không phải IANA name, `POST /workflows/:id/schedules` với cron sai cú pháp hoặc 6 trường đều trả `400 VALIDATION_ERROR`.
 
 ### Nhóm 3: Infrastructure & Unexpected Error (`500`, `503`)
 - **`500 Internal Server Error`** (`INTERNAL_SERVER_ERROR`): Lỗi không lường trước trong code (bao gồm lỗi DB không ánh xạ được).

@@ -51,7 +51,13 @@ export interface WorkflowInput {
   steps: WorkflowStepInput[];
 }
 
-export type ExecutionStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+export type ExecutionStatus =
+  | 'PENDING'
+  | 'RUNNING'
+  | 'SUCCEEDED'
+  | 'FAILED'
+  | 'SKIPPED'
+  | 'CANCELLED';
 
 export interface ExecutionSummary {
   id: string;
@@ -75,7 +81,7 @@ export interface ExecutionStep {
   stepKey: string;
   stepType: StepType;
   attempt: number;
-  status: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+  status: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'SKIPPED' | 'CANCELLED';
   input: unknown;
   output: unknown;
   errorMessage: string | null;

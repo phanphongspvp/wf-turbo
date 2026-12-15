@@ -66,10 +66,10 @@
 
 ## G8. Web & tài liệu
 
-- [ ] Web: badge `SKIPPED` và hiển thị lý do trong chi tiết execution.
-- [ ] `docs/api/openapi.yaml`, `features.md`, `examples.md`, `error-convention.md` (nếu có mã lỗi mới).
-- [ ] README: cách chạy 3 process; bảng tiến độ Phase 4.
-- [ ] `notes/phase-4/03-scheduling.md`: cập nhật hiện trạng và câu trả lời 5 câu hỏi của roadmap.
+- [x] Web: badge `SKIPPED` và hiển thị lý do trong chi tiết execution.
+- [x] `docs/api/openapi.yaml`, `features.md`, `examples.md`, `error-convention.md` (nếu có mã lỗi mới).
+- [x] README: cách chạy 3 process; bảng tiến độ Phase 4.
+- [x] `notes/phase-4/03-scheduling.md`: cập nhật hiện trạng và câu trả lời 5 câu hỏi của roadmap.
 
 ## G9. Kiểm chứng & review
 

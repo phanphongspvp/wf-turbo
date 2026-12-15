@@ -54,6 +54,41 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequestsError'
 
+  /me:
+    get:
+      tags: [Auth]
+      summary: Lấy thông tin tài khoản hiện tại (kèm timezone)
+      responses:
+        '200':
+          description: Thông tin tài khoản
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+    patch:
+      tags: [Auth]
+      summary: Cập nhật timezone tài khoản (IANA name)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeUpdate'
+      responses:
+        '200':
+          description: Đã cập nhật timezone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
   /workflows:
     post:
       tags: [Workflows]
@@ -138,6 +173,91 @@ paths:
       responses:
         '204':
           description: Đã xóa mềm Workflow
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /workflows/{id}/schedules:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags: [Schedules]
+      summary: Tạo lịch cron cho Workflow (timezone chép từ tài khoản lúc tạo)
+      description: |
+        Cron chỉ nhận đúng 5 trường; `misfirePolicy` không bắt buộc, mặc định `RUN_ONCE`.
+        Tối đa 10 lịch chưa xoá mỗi workflow.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleCreate'
+      responses:
+        '201':
+          description: Đã tạo lịch kèm `nextRunAt`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          description: '`SCHEDULE_LIMIT_EXCEEDED` — workflow đã có 10 lịch chưa xoá'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags: [Schedules]
+      summary: Liệt kê lịch chưa xoá của Workflow
+      responses:
+        '200':
+          description: Danh sách lịch
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Schedule'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /schedules/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    patch:
+      tags: [Schedules]
+      summary: Sửa lịch; đổi cron hoặc bật lại sẽ tính lại `nextRunAt` từ hiện tại
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleUpdate'
+      responses:
+        '200':
+          description: Lịch sau khi sửa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    delete:
+      tags: [Schedules]
+      summary: Xoá mềm lịch (lịch sử execution vẫn giữ schedule_id)
+      responses:
+        '204':
+          description: Đã xoá mềm
         '404':
           $ref: '#/components/responses/NotFoundError'
 
@@ -418,9 +538,102 @@ components:
       type: string
       enum: [http, condition, delay]
 
+    Me:
+      type: object
+      required: [id, email, timezone]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        timezone:
+          type: string
+          example: Asia/Ho_Chi_Minh
+
+    MeUpdate:
+      type: object
+      required: [timezone]
+      properties:
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: 'IANA timezone name hợp lệ (vd: `Asia/Ho_Chi_Minh`).'
+
+    ScheduleCreate:
+      type: object
+      required: [cronExpr]
+      properties:
+        cronExpr:
+          type: string
+          maxLength: 100
+          example: '0 8 * * *'
+          description: Cron đúng 5 trường (phút giờ ngày tháng thứ); 6 trường bị từ chối.
+        misfirePolicy:
+          type: string
+          enum: [SKIP, RUN_ONCE]
+          default: RUN_ONCE
+
+    ScheduleUpdate:
+      type: object
+      properties:
+        cronExpr:
+          type: string
+          maxLength: 100
+        misfirePolicy:
+          type: string
+          enum: [SKIP, RUN_ONCE]
+        isActive:
+          type: boolean
+
+    Schedule:
+      type: object
+      required:
+        - id
+        - workflowId
+        - cronExpr
+        - timezone
+        - misfirePolicy
+        - isActive
+        - nextRunAt
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        workflowId:
+          type: string
+          format: uuid
+        cronExpr:
+          type: string
+        timezone:
+          type: string
+          example: Asia/Ho_Chi_Minh
+        misfirePolicy:
+          type: string
+          enum: [SKIP, RUN_ONCE]
+        isActive:
+          type: boolean
+        nextRunAt:
+          type: string
+          format: date-time
+        lastRunAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
     ExecutionStatus:
       type: string
-      enum: [PENDING, RUNNING, SUCCEEDED, FAILED, CANCELLED]
+      enum: [PENDING, RUNNING, SUCCEEDED, FAILED, SKIPPED, CANCELLED]
 
     WorkflowStepInput:
       type: object
@@ -544,6 +757,7 @@ components:
         errorMessage:
           type: string
           nullable: true
+          description: Lỗi cuối, hoặc lý do bỏ qua khi status là `SKIPPED`.
         createdAt:
           type: string
           format: date-time
