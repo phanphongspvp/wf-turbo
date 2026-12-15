@@ -7,7 +7,14 @@ eventBus.on<{ workflowId: string }>('workflow.deleted', async ({ workflowId }) =
   await scheduleService.deactivateByWorkflow(workflowId);
 });
 
+export { scheduleRoutes } from './schedule.routes.js';
 export { scheduleService } from './schedule.service.js';
+export type { ScheduleDTO } from './schedule.service.js';
+export type {
+  CreateScheduleInput,
+  UpdateScheduleInput,
+  MisfirePolicy,
+} from './schedule.schema.js';
 export {
   listScheduleSlots,
   nextRunAfter,

@@ -43,8 +43,8 @@
 
 ## G5. API quản lý lịch (module `schedule`)
 
-- [ ] `POST`/`GET /workflows/:id/schedules`, `PATCH`/`DELETE /schedules/:id`.
-- [ ] Chép timezone tài khoản lúc tạo; đổi cron hoặc bật lại → tính lại `next_run_at` từ hiện tại; xoá mềm.
+- [x] `POST`/`GET /workflows/:id/schedules`, `PATCH`/`DELETE /schedules/:id`.
+- [x] Chép timezone tài khoản lúc tạo; đổi cron hoặc bật lại → tính lại `next_run_at` từ hiện tại; xoá mềm.
 
 **Xong khi:** AC 14, 15, 16 pass.
 

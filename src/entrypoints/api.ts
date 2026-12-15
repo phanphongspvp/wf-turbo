@@ -4,8 +4,8 @@ import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } fr
 import { ZodError } from 'zod';
 import { authRoutes } from '../modules/auth/index.js';
 import { executionRoutes } from '../modules/execution/index.js';
-// Đăng ký listener workflow.deleted của module Schedule (composition root)
-import '../modules/schedule/index.js';
+// Đăng ký listener workflow.deleted + route schedule của module Schedule (composition root)
+import { scheduleRoutes } from '../modules/schedule/index.js';
 import { secretRoutes } from '../modules/secret/index.js';
 import { workflowRoutes } from '../modules/workflow/index.js';
 import { env } from '../shared/config/env.js';
@@ -37,6 +37,7 @@ export function buildApp() {
       await v1.register(authRoutes);
       await v1.register(workflowRoutes);
       await v1.register(executionRoutes);
+      await v1.register(scheduleRoutes);
       await v1.register(secretRoutes);
     },
     { prefix: '/api/v1' },
