@@ -40,10 +40,10 @@
 - `Schedule.deletedAt DateTime? @map("deleted_at") @db.Timestamptz()`
 - CHECK `schedules_misfire_policy_check`; CHECK `executions_status_check` thêm `'SKIPPED'`.
 
-- [ ] **Step 1:** Sửa schema → chạy `npm run db:migrate -- --name scheduler` → đọc SQL, bổ sung CHECK/backfill nếu Prisma chưa sinh.
-- [ ] **Step 2:** `npm run db:generate`; chạy `npx prisma migrate status`.
-- [ ] **Step 3:** Cập nhật `schema.md`, `erd.md`.
-- [ ] **Step 4:** Commit `feat: add scheduler schema fields and SKIPPED status (G1)`.
+- [x] **Step 1:** Sửa schema → chạy `npm run db:migrate -- --name scheduler` → đọc SQL, bổ sung CHECK/backfill nếu Prisma chưa sinh.
+- [x] **Step 2:** `npm run db:generate`; chạy `npx prisma migrate status`.
+- [x] **Step 3:** Cập nhật `schema.md`, `erd.md`.
+- [x] **Step 4:** Commit `feat: add scheduler schema fields and SKIPPED status (G1)`.
 
 ### Task 2 (G2): `SKIPPED` trong domain execution
 
@@ -56,11 +56,11 @@
 - `ExecutionStatus` thêm `'SKIPPED'`; `canRetryExecution`/`canCancelExecution` trả `false` cho `SKIPPED`; mapper parse `'SKIPPED'`; query status enum route nhận `SKIPPED`.
 - Worker queue vẫn `WHERE status = 'PENDING'`.
 
-- [ ] **Step 1:** Viết test fail: `SKIPPED` không retry/cancel; mapper đọc `SKIPPED`; retry execution `SKIPPED` → 409.
-- [ ] **Step 2:** `npx vitest run <files>` → FAIL vì chưa có trạng thái/parse.
-- [ ] **Step 3:** Implement tối thiểu.
-- [ ] **Step 4:** `npx vitest run <files>` → PASS; `npm run build` → PASS.
-- [ ] **Step 5:** Commit `feat: support SKIPPED terminal execution status (G2)`.
+- [x] **Step 1:** Viết test fail: `SKIPPED` không retry/cancel; mapper đọc `SKIPPED`; retry execution `SKIPPED` → 409.
+- [x] **Step 2:** `npx vitest run <files>` → FAIL vì chưa có trạng thái/parse.
+- [x] **Step 3:** Implement tối thiểu.
+- [x] **Step 4:** `npx vitest run <files>` → PASS; `npm run build` → PASS.
+- [x] **Step 5:** Commit `feat: support SKIPPED terminal execution status (G2)`.
 
 ### Task 3 (G3): Tính lịch bằng croner
 
@@ -75,11 +75,11 @@
 - `nextRunAfter(cronExpr: string, timezone: string, after: Date): Date` (strict > after).
 - `listScheduleSlots(cronExpr: string, timezone: string, from: Date, to: Date, limit?: number): { slots: Date[]; truncated: boolean }`.
 
-- [ ] **Step 1:** Test fail AC1–AC4 (America/New_York DST 14/3/2027, 7/11/2027; Asia/Ho_Chi_Minh 08:00 → 01:00 UTC; cron 6 trường ném lỗi; timezone sai ném lỗi; list slots giới hạn/truncated).
-- [ ] **Step 2:** `npx vitest run src/modules/schedule/schedule.cron.test.ts` → FAIL.
-- [ ] **Step 3:** Cài `croner@^11`, implement với `Cron(..., { timezone, paused: true, mode: '5-part' })`, split 5 trường, giới hạn mặc định 1000 slot.
-- [ ] **Step 4:** Chạy lại → PASS.
-- [ ] **Step 5:** Commit `feat: calculate schedule runs with croner and DST (G3)`.
+- [x] **Step 1:** Test fail AC1–AC4 (America/New_York DST 14/3/2027, 7/11/2027; Asia/Ho_Chi_Minh 08:00 → 01:00 UTC; cron 6 trường ném lỗi; timezone sai ném lỗi; list slots giới hạn/truncated).
+- [x] **Step 2:** `npx vitest run src/modules/schedule/schedule.cron.test.ts` → FAIL.
+- [x] **Step 3:** Cài `croner@^11`, implement với `Cron(..., { timezone, paused: true, mode: '5-part' })`, split 5 trường, giới hạn mặc định 1000 slot.
+- [x] **Step 4:** Chạy lại → PASS.
+- [x] **Step 5:** Commit `feat: calculate schedule runs with croner and DST (G3)`.
 
 ### Task 4 (G4): Timezone tài khoản
 
@@ -92,11 +92,11 @@
 - `authService.getMe(userId): Promise<{ id, email, timezone }>`; `updateTimezone(userId, timezone)`; `getUserTimezone(userId): Promise<string>`.
 - `GET /api/v1/me`, `PATCH /api/v1/me` (requireAuth).
 
-- [ ] **Step 1:** Test fail: PATCH timezone sai → 400; đúng → đổi; GET /me trả id/email/timezone; `getUserTimezone` đọc đúng.
-- [ ] **Step 2:** Chạy test → FAIL.
-- [ ] **Step 3:** Implement schema/service/routes/export.
-- [ ] **Step 4:** Chạy test → PASS.
-- [ ] **Step 5:** Commit `feat: add account timezone endpoints and lookup (G4)`.
+- [x] **Step 1:** Test fail: PATCH timezone sai → 400; đúng → đổi; GET /me trả id/email/timezone; `getUserTimezone` đọc đúng.
+- [x] **Step 2:** Chạy test → FAIL.
+- [x] **Step 3:** Implement schema/service/routes/export.
+- [x] **Step 4:** Chạy test → PASS.
+- [x] **Step 5:** Commit `feat: add account timezone endpoints and lookup (G4)`.
 
 ### Task 5 (G5): API quản lý lịch
 
@@ -111,11 +111,11 @@
 - `listForWorkflow(userId, workflowId)`, `update(userId, scheduleId, input)` (đổi cron/bật lại → tính lại `nextRunAt` từ now), `remove(userId, scheduleId)` (soft delete + `isActive=false`).
 - Routes: `POST/GET /workflows/:id/schedules`, `PATCH/DELETE /schedules/:id`.
 
-- [ ] **Step 1:** Test fail cho AC14–16: ownership/404, cron sai/6 trường 400, mặc định RUN_ONCE, lịch 11 + 2 request song song 422, soft delete ẩn + scheduler bỏ qua, timezone chép lúc tạo và PATCH không đổi lịch cũ, PATCH cron/bật lại đổi nextRunAt, đổi policy không đổi nextRunAt.
-- [ ] **Step 2:** Chạy test → FAIL.
-- [ ] **Step 3:** Implement service/routes/index/register.
-- [ ] **Step 4:** Chạy test → PASS.
-- [ ] **Step 5:** Commit `feat: schedule CRUD API with ownership and limit (G5)`.
+- [x] **Step 1:** Test fail cho AC14–16: ownership/404, cron sai/6 trường 400, mặc định RUN_ONCE, lịch 11 + 2 request song song 422, soft delete ẩn + scheduler bỏ qua, timezone chép lúc tạo và PATCH không đổi lịch cũ, PATCH cron/bật lại đổi nextRunAt, đổi policy không đổi nextRunAt.
+- [x] **Step 2:** Chạy test → FAIL.
+- [x] **Step 3:** Implement service/routes/index/register.
+- [x] **Step 4:** Chạy test → PASS.
+- [x] **Step 5:** Commit `feat: schedule CRUD API with ownership and limit (G5)`.
 
 ### Task 6 (G6): Use-case tạo execution từ lịch
 
@@ -131,11 +131,11 @@
 - FORBID conflict → `FORBIDDEN_BY_POLICY` (không ném HTTP); REPLACE dùng transaction hủy active rồi tạo; trùng slot (mọi status) → `DUPLICATE_SLOT`; workflow inactive → `WORKFLOW_INACTIVE`; workflow missing → `NotFoundError` để scheduler tắt lịch.
 - Skipped row: `status='SKIPPED'`, `triggerType='schedule'`, `scheduleId`, `scheduledAt`, `errorMessage=reason`, `finishedAt=now`, snapshot workflow.
 
-- [ ] **Step 1:** Test fail use-case đủ 4 outcome + record skipped với lý do (fake repo).
-- [ ] **Step 2:** Chạy test → FAIL.
-- [ ] **Step 3:** Implement ports/repo/use-cases.
-- [ ] **Step 4:** Chạy test → PASS.
-- [ ] **Step 5:** Commit `feat: create scheduled executions and skipped records via use case (G6)`.
+- [x] **Step 1:** Test fail use-case đủ 4 outcome + record skipped với lý do (fake repo).
+- [x] **Step 2:** Chạy test → FAIL.
+- [x] **Step 3:** Implement ports/repo/use-cases.
+- [x] **Step 4:** Chạy test → PASS.
+- [x] **Step 5:** Commit `feat: create scheduled executions and skipped records via use case (G6)`.
 
 ### Task 7 (G7): Scheduler process
 
@@ -153,11 +153,11 @@
 - Misfire threshold 5 phút; SKIP + overdue → 1 SKIPPED gộp toàn bộ; RUN_ONCE / trễ ≤5 phút → chạy latest + gộp older thành 1 SKIPPED; FORBID → SKIPPED lý do FORBID; workflow inactive → im lặng + advance; workflow missing → deactivate; soft-deleted lịch không nằm trong findDue; lý do gộp nêu số lần (hoặc "hơn N lần" khi truncated) + khoảng thời gian.
 - Loop poll 5s, sleep interruptible, SIGTERM hoàn tất tick đang chạy rồi disconnect.
 
-- [ ] **Step 1:** Viết test fail AC5–12 (DB thật, `now` cố định kontrol).
-- [ ] **Step 2:** Chạy test → FAIL (chưa có API).
-- [ ] **Step 3:** Implement service + core + entrypoint + scripts.
-- [ ] **Step 4:** Chạy test → PASS; AC13 bổ sung kiểm worker không nhặt SKIPPED & retry 409.
-- [ ] **Step 5:** Commit `feat: add scheduler process with advisory lock and misfire handling (G7)`.
+- [x] **Step 1:** Viết test fail AC5–12 (DB thật, `now` cố định kontrol).
+- [x] **Step 2:** Chạy test → FAIL (chưa có API).
+- [x] **Step 3:** Implement service + core + entrypoint + scripts.
+- [x] **Step 4:** Chạy test → PASS; AC13 bổ sung kiểm worker không nhặt SKIPPED & retry 409.
+- [x] **Step 5:** Commit `feat: add scheduler process with advisory lock and misfire handling (G7)`.
 
 ### Task 8 (G8): Web & tài liệu
 
@@ -167,16 +167,16 @@
 - Modify: `README.md`, `notes/phase-4/03-scheduling.md`
 - Test: `npm run test:web` (và test web nếu thêm)
 
-- [ ] **Step 1:** Web: `ExecutionStatus` + `SKIPPED` color; chi tiết hiển thị "Lý do bỏ qua" khi SKIPPED.
-- [ ] **Step 2:** OpenAPI: `/me`, `/workflows/{id}/schedules`, `/schedules/{id}`, schema Schedule, status SKIPPED, lỗi `SCHEDULE_LIMIT_EXCEEDED`.
-- [ ] **Step 3:** features/examples/error-convention/README/notes cập nhật theo hiện trạng đã làm, trả lời 5 câu hỏi roadmap.
-- [ ] **Step 4:** `npm run test:web`, `npm run build:web` pass.
-- [ ] **Step 5:** Commit `docs: document scheduler API and update web for SKIPPED (G8)`.
+- [x] **Step 1:** Web: `ExecutionStatus` + `SKIPPED` color; chi tiết hiển thị "Lý do bỏ qua" khi SKIPPED.
+- [x] **Step 2:** OpenAPI: `/me`, `/workflows/{id}/schedules`, `/schedules/{id}`, schema Schedule, status SKIPPED, lỗi `SCHEDULE_LIMIT_EXCEEDED`.
+- [x] **Step 3:** features/examples/error-convention/README/notes cập nhật theo hiện trạng đã làm, trả lời 5 câu hỏi roadmap.
+- [x] **Step 4:** `npm run test:web`, `npm run build:web` pass.
+- [x] **Step 5:** Commit `docs: document scheduler API and update web for SKIPPED (G8)`.
 
 ### Task 9 (G9): Kiểm chứng & review
 
-- [ ] Chạy đủ: `npm run build`, `npm run lint`, `npm run debt:check`, `npm run techdebt:check`, `npm test`, `npm run test:web`.
-- [ ] Manual: chạy API + worker + 2 scheduler, tạo lịch `*/1 * * * *`, tắt 1 scheduler giữa chừng, kiểm DB không trùng execution (unique slot).
+- [x] Chạy đủ: `npm run build`, `npm run lint`, `npm run debt:check`, `npm run techdebt:check`, `npm test`, `npm run test:web`.
+- [x] Manual: chạy API + worker + 2 scheduler, tạo lịch `*/1 * * * *`, tắt 1 scheduler giữa chừng, kiểm DB không trùng execution (unique slot).
 - [ ] Dispatch subagent review toàn bộ dải commit theo `requesting-code-review` (AGENTS.md §3, Review Focus); xử lý Critical/Important.
 - [ ] Cập nhật checkbox `GOALS.md`.
 - [ ] Commit cuối `chore: verify scheduler phase 4C (G9)`.
