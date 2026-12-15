@@ -1,6 +1,6 @@
 # ADR-009: Scheduler — process riêng, khoá theo vòng quét, xử lý lần hẹn bị lỡ
 
-- **Trạng thái:** Proposed (chờ developer duyệt)
+- **Trạng thái:** Accepted (2026-12-15)
 - **Ngày:** 2026-12-15
 - **Liên quan:** [001-modular-monolith.md](./001-modular-monolith.md), [002-database-choice.md](./002-database-choice.md), [003-job-lifecycle.md](./003-job-lifecycle.md), [004-worker-graceful-shutdown.md](./004-worker-graceful-shutdown.md)
 - **Design chi tiết:** [docs/plans/2026-12-15-scheduler-design.md](../plans/2026-12-15-scheduler-design.md)

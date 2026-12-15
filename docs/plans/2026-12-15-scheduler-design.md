@@ -1,7 +1,7 @@
 # Scheduler (cron) — Design
 
 **Ngày:** 2026-12-15
-**Trạng thái:** Chờ duyệt
+**Trạng thái:** Đã duyệt (2026-12-15)
 **Liên quan:** [ADR-009](../adr/009-scheduler.md), ADR-001/002/003/004, `notes/phase-4/03-scheduling.md`, roadmap Phase 4 · C
 
 ## 1. Mục đích & lý do
@@ -154,17 +154,24 @@ kết thúc T → khoá tự nhả
 13. Worker không nhặt `SKIPPED`; retry `SKIPPED` → 409.
 
 **API:**
-14. CRUD lịch đúng quyền sở hữu; lịch người khác / đã xoá → 404; cron sai → 400.
+14. CRUD lịch đúng quyền sở hữu; lịch người khác / đã xoá → 404; cron sai hoặc 6 trường → 400;
+    không gửi `misfirePolicy` → lưu `RUN_ONCE`; lịch thứ 11 (kể cả hai request song song) → 422.
 15. Xoá mềm → scheduler bỏ qua; execution cũ vẫn giữ `schedule_id`.
 16. `PATCH /me` timezone sai → 400; lịch tạo sau chép timezone mới; lịch cũ giữ timezone cũ.
 
 **Chung:** `npm run build`, `npm run lint`, `npm run debt:check`, `npm run techdebt:check`, `npm test` đều pass.
 
-## 8. Câu hỏi còn mở (developer quyết khi duyệt)
+## 8. Câu hỏi đã chốt khi duyệt (2026-12-15)
 
-1. `misfirePolicy` có **bắt buộc** khi tạo lịch không? Nếu không, mặc định là `SKIP` hay `RUN_ONCE`?
-2. Cron cho phép trường **giây** (6 trường, chạy mỗi giây) không, hay chỉ 5 trường (tối thiểu mỗi phút)?
-3. Có giới hạn **số lịch mỗi workflow** không?
+| # | Câu hỏi | Quyết định | Lý do |
+|---|---|---|---|
+| 1 | `misfirePolicy` khi tạo lịch | Không bắt buộc, mặc định `RUN_ONCE` | Chạy bù sai thì thấy ngay; bỏ sót thì mất dữ liệu âm thầm |
+| 2 | Cron có trường giây | Chỉ 5 trường (nhanh nhất mỗi phút); 6 trường → 400 | Scheduler quét 5 giây, không đạt độ chính xác tới giây; chặn gõ nhầm gây tải gấp 60 lần |
+| 3 | Số lịch mỗi workflow | Tối đa 10 lịch chưa xoá; vượt → 422 | Đủ cho nhiều khung giờ/policy; chặn tạo nhầm hàng loạt (tiền lệ: tối đa 100 bước) |
+
+Lưu ý cho người implement (giới hạn 10 lịch): "đếm rồi insert" có race — hai request song song cùng thấy 9
+lịch và cùng insert thành 11. Phải tuần tự hoá việc tạo lịch theo từng workflow (vd: khoá dòng workflow hoặc
+advisory lock theo `workflow_id` trong transaction) và có test hai request song song.
 
 ## 9. Để lại cho người implement
 

@@ -6,10 +6,10 @@
 
 ## G0. Chốt trước khi code
 
-- [ ] `misfirePolicy` bắt buộc khi tạo lịch? Nếu không: mặc định `SKIP` hay `RUN_ONCE`?
-- [ ] Cron cho phép trường giây (6 trường) hay chỉ 5 trường?
-- [ ] Có giới hạn số lịch mỗi workflow không?
-- [ ] Ghi câu trả lời vào mục 8 của design; ADR-009 chuyển `Accepted`.
+- [x] `misfirePolicy` không bắt buộc, mặc định `RUN_ONCE`.
+- [x] Cron chỉ 5 trường (6 trường → 400).
+- [x] Tối đa 10 lịch chưa xoá mỗi workflow (vượt → 422; chống race khi tạo song song).
+- [x] Ghi câu trả lời vào mục 8 của design; ADR-009 chuyển `Accepted`.
 - [ ] Viết implementation plan `docs/plans/2026-12-15-scheduler-plan.md` (skill `writing-plans`).
 
 ## G1. Schema
