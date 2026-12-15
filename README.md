@@ -13,7 +13,7 @@ Nền tảng tự động hóa Workflow và Job cá nhân được xây dựng t
 | **Phase 3** | Core Workflow Application (V1 — Auth, Workflow, Execution Engine) | ✅ Hoàn thành | Auth, Workflow CRUD, HTTP/Condition/Delay, async execution, lịch sử & log |
 | **Phase 4** | Workflow Engine & Job Processing (Scheduler, Retry, Redis) | 🚧 Đang làm | ✅ Worker + Postgres queue `SKIP LOCKED`, lease/reaper, concurrency policy, retry có backoff, scheduler cron (croner + timezone/DST, advisory lock, misfire `SKIP`/`RUN_ONCE`, `SKIPPED`). ❌ Realtime update chưa có, chưa dùng Redis/BullMQ |
 | **Phase 5** | Reliability & Security (Idempotency, Rate Limit, Encryption, SSRF) | 🚧 Đang làm | ✅ Idempotency-Key, transactional outbox, graceful shutdown, SSRF, secrets AES-256-GCM, rate limit. ❌ DLQ chuyên dụng (outbox bỏ qua event sau 10 lần lỗi), circuit breaker, Failure Test Report, audit log, RBAC |
-| **Phase 6** | Production & Observability (CI/CD, Prometheus, Grafana, Backup) | 🚧 Mới bắt đầu | ✅ Dockerfile, CI GitLab, health check, structured log + requestId. ❌ Metrics/tracing, reverse proxy/TLS, backup & restore, load test |
+| **Phase 6** | Production & Observability (CI/CD, Prometheus, Grafana, Backup) | 🚧 Mới bắt đầu | ✅ Dockerfile, CI GitHub Actions + image GHCR (tag `sha-<commit>` và `latest`), health check, structured log + requestId. ❌ Metrics/tracing, reverse proxy/TLS, backup & restore, load test |
 
 ---
 
