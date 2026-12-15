@@ -10,7 +10,9 @@ const idempotencyHeaderSchema = z.string().uuid('Idempotency-Key phải là UUID
 const listQuerySchema = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int('limit phải là số nguyên').min(1).max(100).default(20),
-  status: z.enum(['PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED']).optional(),
+  status: z
+    .enum(['PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'SKIPPED', 'CANCELLED'])
+    .optional(),
 });
 const logsQuerySchema = z.object({
   limit: z.coerce.number().int('limit phải là số nguyên').min(1).max(200).default(100),

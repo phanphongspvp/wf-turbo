@@ -102,6 +102,29 @@ describe('ExecutionUseCases', () => {
     expect(idempotencyLookups).toBe(0);
   });
 
+  it('retry execution SKIPPED → ConflictError 409', async () => {
+    const skipped: ExecutionRecord = { ...execution, status: 'SKIPPED' };
+    const repo = fakeRepo({ findById: async () => skipped });
+    const provider: WorkflowDefinitionProvider = {
+      getDefinition: async () => ({
+        id: 'wf-1',
+        userId: 'user-1',
+        name: 'WF',
+        version: 1,
+        isActive: true,
+        concurrencyPolicy: 'ALLOW',
+        steps: [],
+      }),
+      assertOwnership: async () => undefined,
+      listIdsByUser: async () => [],
+    };
+    const useCases = new ExecutionUseCases(repo, fakeQueue(), provider, runner);
+
+    await expect(
+      useCases.retryExecution({ executionId: 'exec-1', userId: 'user-1' }),
+    ).rejects.toMatchObject({ statusCode: 409, code: 'EXECUTION_NOT_RETRYABLE' });
+  });
+
   it('#26: reaper chỉ chạy mỗi lease/2, không chạy mỗi vòng poll', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));

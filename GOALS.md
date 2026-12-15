@@ -22,8 +22,8 @@
 
 ## G2. `SKIPPED` trong domain execution
 
-- [ ] `SKIPPED` là trạng thái kết thúc trong `execution/domain/`, mapper đọc được.
-- [ ] Worker không nhặt; retry `SKIPPED` → 409.
+- [x] `SKIPPED` là trạng thái kết thúc trong `execution/domain/`, mapper đọc được.
+- [x] Worker không nhặt; retry `SKIPPED` → 409.
 
 **Xong khi:** AC 13 pass.
 

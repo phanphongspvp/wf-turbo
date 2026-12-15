@@ -10,6 +10,7 @@ const executionStatusSchema = z.enum([
   'RUNNING',
   'SUCCEEDED',
   'FAILED',
+  'SKIPPED',
   'CANCELLED',
 ]);
 const triggerTypeSchema = z.enum(['manual', 'schedule', 'retry']);

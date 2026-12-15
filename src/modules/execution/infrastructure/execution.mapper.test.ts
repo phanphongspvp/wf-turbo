@@ -36,6 +36,11 @@ describe('execution mapper', () => {
     expect(record.workflowSnapshot.steps).toEqual([]);
   });
 
+  it('đọc được trạng thái kết thúc SKIPPED từ DB', () => {
+    const record = toExecutionRecordFromRaw({ ...row, status: 'SKIPPED' });
+    expect(record.status).toBe('SKIPPED');
+  });
+
   it('dữ liệu trạng thái hỏng → ném lỗi thay vì ép kiểu im lặng', () => {
     expect(() => toExecutionRecordFromRaw({ ...row, status: 'BROKEN' })).toThrow();
   });
