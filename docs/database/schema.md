@@ -10,7 +10,7 @@
 - **Timestamp:** Luôn dùng `TIMESTAMPTZ` (lưu UTC, tránh lệch múi giờ).
 - **Primary Key:** Dùng `UUID` cho các thực thể nghiệp vụ; riêng `execution_logs` và `event_outbox` dùng `BIGSERIAL` để tối ưu ghi tuần tự và sắp xếp nhanh.
 - **Enum / Trạng thái:** Dùng `VARCHAR` kèm `CHECK` constraint (hoặc Prisma Enum) để dễ thêm trạng thái mới khi nâng cấp.
-- **Soft Delete:** Chỉ áp dụng trên `workflows` (`deleted_at`) để bảo toàn toàn bộ lịch sử thực thi.
+- **Soft Delete:** Áp dụng trên `workflows` và `schedules` (`deleted_at`) để bảo toàn toàn bộ lịch sử thực thi.
 - **Lịch sử không bị xóa dây chuyền:** `execution_steps` / `execution_logs` tham chiếu `executions` bằng `ON DELETE RESTRICT` (đã sửa từ `CASCADE`), trong khi `workflow_steps` vẫn `CASCADE` theo `workflows` vì là phần định nghĩa.
 
 ---
@@ -23,6 +23,7 @@ CREATE TABLE users (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email         VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    timezone      VARCHAR(64)  NOT NULL DEFAULT 'UTC',
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
@@ -70,18 +71,23 @@ CREATE TABLE workflow_steps (
 ### 2.4. `schedules` (Module: `Schedule`)
 ```sql
 CREATE TABLE schedules (
-    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    workflow_id UUID        NOT NULL REFERENCES workflows(id),
-    cron_expr   VARCHAR(100) NOT NULL,
-    timezone    VARCHAR(64) NOT NULL DEFAULT 'UTC',
-    is_active   BOOLEAN     NOT NULL DEFAULT TRUE,
-    next_run_at TIMESTAMPTZ NOT NULL,
-    last_run_at TIMESTAMPTZ NULL,
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    workflow_id    UUID         NOT NULL REFERENCES workflows(id),
+    cron_expr      VARCHAR(100) NOT NULL,
+    timezone       VARCHAR(64)  NOT NULL DEFAULT 'UTC',
+    misfire_policy VARCHAR(10)  NOT NULL DEFAULT 'RUN_ONCE'
+                   CHECK (misfire_policy IN ('SKIP', 'RUN_ONCE')),
+    is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
+    next_run_at    TIMESTAMPTZ  NOT NULL,
+    last_run_at    TIMESTAMPTZ  NULL,
+    deleted_at     TIMESTAMPTZ  NULL,
+    created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 ```
-- Hiện module `Schedule` chỉ sở hữu việc tắt lịch khi workflow bị xóa; **scheduler process chưa được triển khai** (Phase 4C).
+- `timezone` là IANA name chép từ `users.timezone` lúc tạo lịch (ADR-009).
+- `misfire_policy`: `SKIP` bỏ toàn bộ lần lỡ; `RUN_ONCE` chạy bù lần gần nhất, các lần trước gộp 1 dòng `SKIPPED`.
+- Xóa lịch là xóa mềm (`deleted_at` + `is_active = false`); lịch sử execution vẫn giữ `schedule_id`.
 
 ### 2.5. `executions` (Module: `Execution` — kiêm V1 job queue)
 ```sql
@@ -92,7 +98,7 @@ CREATE TABLE executions (
     scheduled_at       TIMESTAMPTZ NULL,
     idempotency_key    VARCHAR(100) NULL,
     trigger_type       VARCHAR(20) NOT NULL CHECK (trigger_type IN ('manual', 'schedule', 'retry')),
-    status             VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED')),
+    status             VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'SKIPPED', 'CANCELLED')),
     workflow_snapshot  JSONB       NOT NULL,
     workflow_version   INT         NOT NULL,
     concurrency_policy VARCHAR(10) NOT NULL CHECK (concurrency_policy IN ('ALLOW', 'FORBID', 'REPLACE')),
@@ -116,6 +122,7 @@ CREATE TABLE executions (
 - **Chống Lost Update:** Dùng `lock_version` + điều kiện `status` trong `WHERE` (Optimistic Locking).
 - **V1 Queue:** Worker lấy job bằng `SELECT ... FOR UPDATE SKIP LOCKED` và cập nhật `status = 'RUNNING', locked_at = NOW()`.
 - **Retry (ADR-007):** `attempts` là số lượt chạy; `failure_count` là số lần lỗi thật (không tăng khi job bị trả lại do worker shutdown); `next_retry_at` là mốc backoff.
+- **`SKIPPED` (ADR-009):** trạng thái kết thúc cho lần hẹn bị lỡ hoặc bị `FORBID` chặn; lý do lưu `error_message`; worker không nhặt và không retry được.
 
 ### 2.6. `execution_steps` (Module: `Execution`)
 ```sql

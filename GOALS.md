@@ -14,9 +14,9 @@
 
 ## G1. Schema
 
-- [ ] Một migration: `users.timezone` (mặc định `UTC`); `schedules.misfire_policy` + CHECK, `schedules.deleted_at`;
+- [x] Một migration: `users.timezone` (mặc định `UTC`); `schedules.misfire_policy` + CHECK, `schedules.deleted_at`;
       CHECK `executions.status` thêm `SKIPPED`.
-- [ ] `docs/database/schema.md`, `erd.md` cập nhật theo.
+- [x] `docs/database/schema.md`, `erd.md` cập nhật theo.
 
 **Xong khi:** `npm run db:migrate` chạy sạch trên DB mới và DB đang có dữ liệu.
 

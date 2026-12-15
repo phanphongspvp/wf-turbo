@@ -18,6 +18,7 @@ erDiagram
         uuid id PK
         varchar email UK
         varchar password_hash
+        varchar timezone
         timestamptz created_at
         timestamptz updated_at
     }
@@ -54,9 +55,11 @@ erDiagram
         uuid workflow_id FK
         varchar cron_expr
         varchar timezone
+        varchar misfire_policy
         boolean is_active
         timestamptz next_run_at
         timestamptz last_run_at
+        timestamptz deleted_at
         timestamptz created_at
         timestamptz updated_at
     }
@@ -143,7 +146,7 @@ erDiagram
    - `Secret`: `secrets` (ADR-006)
    - Hạ tầng dùng chung: `event_outbox` (ADR-008, `shared/events`)
 2. **Chống trùng bước trong cùng Workflow:** `UNIQUE (workflow_id, step_key)` trên `workflow_steps`.
-3. **Chống Duplicate Execution từ Scheduler:** `UNIQUE (schedule_id, scheduled_at)` (partial unique index khi `schedule_id IS NOT NULL`) trên `executions`.
+3. **Chống Duplicate Execution từ Scheduler:** `UNIQUE (schedule_id, scheduled_at)` (partial unique index khi `schedule_id IS NOT NULL`) trên `executions`; trạng thái `SKIPPED` cũng là trạng thái kết thúc và không retry được.
 4. **Chống chạy chồng theo concurrency policy:** partial unique index `uq_executions_active_per_workflow` trên `workflow_id` khi `status IN ('PENDING','RUNNING')` và `concurrency_policy IN ('FORBID','REPLACE')` (ADR-003).
 5. **Chống tạo trùng khi client retry:** `UNIQUE (workflow_id, idempotency_key)` trên `executions`.
 6. **Bảo toàn lịch sử thực thi:**
