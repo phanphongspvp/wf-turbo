@@ -95,3 +95,10 @@
 - Sửa lịch không đổi field → disable nút Lưu; chặn Hủy/Esc/mask khi đang lưu.
 - Thêm `aria-label` cho Switch và nút Sửa/Xóa theo từng dòng.
 - Bổ sung test: lỗi `GET /me`, lỗi validation có details, sửa không đổi, xoá chưa gọi API trước xác nhận; test API assert method GET.
+
+## Bổ sung 2026-12-20: Cron builder
+
+- [x] Helper `web/src/lib/cron-builder.ts`: `buildCron`, `parseCron`, `describeCron`, draft mặc định; test roundtrip các kiểu + cron phức tạp → Nâng cao.
+- [x] Modal thay ô cron bằng Select kiểu lặp + trường số/thứ/ngày; preview mô tả + cron; giữ timezone/misfire/lỗi backend.
+- [x] Sửa lịch parse về form; cron không parse được mở Nâng cao giữ nguyên.
+- [x] Test component: tạo Mỗi N phút, Hằng ngày 08:00, lỗi backend, sửa giờ, Nâng cao, cron phức tạp, bật/tắt, xoá, không đổi, timezone.

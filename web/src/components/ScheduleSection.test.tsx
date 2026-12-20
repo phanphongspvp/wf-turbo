@@ -78,18 +78,37 @@ describe('ScheduleSection', () => {
     expect(listSchedules).toHaveBeenCalledWith('wf-1');
   });
 
-  it('tạo lịch mới với misfirePolicy mặc định RUN_ONCE', async () => {
+  it('tạo lịch mới bằng form chọn tần suất, mặc định misfirePolicy RUN_ONCE', async () => {
     const browser = userEvent.setup();
     renderSection();
     await screen.findByText('0 8 * * *');
 
     await browser.click(screen.getByRole('button', { name: 'Thêm lịch' }));
-    await browser.type(await screen.findByLabelText('Cron (5 trường)'), '*/5 * * * *');
+    await browser.click(await screen.findByRole('combobox', { name: 'Kiểu lặp' }));
+    await browser.click(await screen.findByTitle('Mỗi N phút'));
+    expect(screen.getByText('Mỗi 5 phút')).toBeTruthy();
     await browser.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => {
       expect(createSchedule).toHaveBeenCalledWith('wf-1', {
         cronExpr: '*/5 * * * *',
+        misfirePolicy: 'RUN_ONCE',
+      });
+    });
+  });
+
+  it('tạo lịch hằng ngày lúc 08:00 mặc định', async () => {
+    const browser = userEvent.setup();
+    renderSection();
+    await screen.findByText('0 8 * * *');
+
+    await browser.click(screen.getByRole('button', { name: 'Thêm lịch' }));
+    expect(screen.getByText('Hằng ngày lúc 08:00')).toBeTruthy();
+    await browser.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(createSchedule).toHaveBeenCalledWith('wf-1', {
+        cronExpr: '0 8 * * *',
         misfirePolicy: 'RUN_ONCE',
       });
     });
@@ -109,13 +128,12 @@ describe('ScheduleSection', () => {
     await screen.findByText('0 8 * * *');
 
     await browser.click(screen.getByRole('button', { name: 'Thêm lịch' }));
-    await browser.type(await screen.findByLabelText('Cron (5 trường)'), 'bad cron');
     await browser.click(screen.getByRole('button', { name: 'Lưu' }));
 
     expect(
       await screen.findByText('Dữ liệu đầu vào không hợp lệ. Cron phải đúng 5 trường và hợp lệ'),
     ).toBeTruthy();
-    expect(screen.getByLabelText('Cron (5 trường)')).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Kiểu lặp' })).toBeTruthy();
   });
 
   it('sửa lịch gửi PATCH chỉ trường đã đổi', async () => {
@@ -124,15 +142,50 @@ describe('ScheduleSection', () => {
     await screen.findByText('0 8 * * *');
 
     await browser.click(screen.getByRole('button', { name: 'Sửa lịch 0 8 * * *' }));
-    const input = await screen.findByLabelText('Cron (5 trường)');
-    expect((input as HTMLInputElement).value).toBe('0 8 * * *');
-    await browser.clear(input);
-    await browser.type(input, '0 9 * * *');
+    const hour = await screen.findByLabelText('Giờ');
+    expect((hour as HTMLInputElement).value).toBe('8');
+    await browser.clear(hour);
+    await browser.type(hour, '9');
     await browser.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => {
       expect(updateSchedule).toHaveBeenCalledWith('s1', { cronExpr: '0 9 * * *' });
     });
+  });
+
+  it('chế độ Nâng cao cho nhập cron tay', async () => {
+    const browser = userEvent.setup();
+    renderSection();
+    await screen.findByText('0 8 * * *');
+
+    await browser.click(screen.getByRole('button', { name: 'Thêm lịch' }));
+    await browser.click(await screen.findByRole('combobox', { name: 'Kiểu lặp' }));
+    await browser.click(await screen.findByTitle('Nâng cao (nhập cron)'));
+    const input = await screen.findByLabelText('Cron (5 trường)');
+    expect((input as HTMLInputElement).value).toBe('0 8 * * *');
+    await browser.clear(input);
+    await browser.type(input, '0 9 * * 1-5');
+    await browser.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(createSchedule).toHaveBeenCalledWith('wf-1', {
+        cronExpr: '0 9 * * 1-5',
+        misfirePolicy: 'RUN_ONCE',
+      });
+    });
+  });
+
+  it('sửa lịch có cron phức tạp tự mở chế độ Nâng cao', async () => {
+    vi.mocked(listSchedules).mockResolvedValue({
+      data: [{ ...existing, cronExpr: '15,45 * * * *' }],
+    });
+    const browser = userEvent.setup();
+    renderSection();
+    await screen.findByText('15,45 * * * *');
+
+    await browser.click(screen.getByRole('button', { name: 'Sửa lịch 15,45 * * * *' }));
+    const input = await screen.findByLabelText('Cron (5 trường)');
+    expect((input as HTMLInputElement).value).toBe('15,45 * * * *');
   });
 
   it('bật/tắt lịch gửi isActive đảo trạng thái hiện tại', async () => {

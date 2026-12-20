@@ -57,3 +57,14 @@ Bổ sung UI để tạo/liệt kê/sửa/bật-tắt/xoá lịch ngay trong tra
 4. Timezone hiển thị từ `GET /me`; đổi gửi `PATCH /me { timezone }` và làm mới; lỗi backend hiển thị.
 5. `npm run build`, `npm run lint`, `npm run debt:check`, `npm run techdebt:check`, `npm test`,
    `npm run test:web` đều pass.
+
+## Bổ sung 2026-12-20: Form chọn tần suất (cron builder)
+
+Người dùng không biết cú pháp `*` của cron. Thay ô nhập cron tay bằng form chọn tần suất;
+backend/API/schema giữ nguyên, FE vẫn gửi `cronExpr` 5 trường.
+
+- **Kiểu lặp:** Mỗi N phút, Mỗi giờ, Mỗi N giờ, Hằng ngày, Hằng tuần, Hằng tháng, Nâng cao (nhập cron).
+- **Trường theo kiểu:** số phút/giờ, giờ:phút, các thứ trong tuần, ngày trong tháng; kiểu Nâng cao giữ ô cron tay.
+- **Xem trước:** câu mô tả dễ hiểu + mã cron sẽ lưu (vd `Hằng ngày lúc 08:00 — 0 8 * * *`).
+- **Sửa lịch:** cron đơn giản dịch ngược về form; cron phức tạp tự mở Nâng cao với cron cũ.
+- **Kiểm chứng:** unit test build/parse/describe; component test tạo bằng form, sửa, Nâng cao, cron phức tạp; toàn bộ kiểm chứng web + root pass.

@@ -4,8 +4,8 @@ import {
   App as AntApp,
   Button,
   Card,
-  Form,
   Input,
+  InputNumber,
   Modal,
   Popconfirm,
   Select,
@@ -19,12 +19,42 @@ import { ApiError } from '../api/client';
 import { createSchedule, deleteSchedule, listSchedules, updateSchedule } from '../api/schedules';
 import { getMe, updateTimezone } from '../api/me';
 import type { MisfirePolicy, Schedule, UpdateScheduleInput } from '../api/types';
+import {
+  buildCron,
+  defaultCronDraft,
+  describeCron,
+  parseCron,
+} from '../lib/cron-builder';
+import type { CronDraft, CronMode } from '../lib/cron-builder';
 import { formatDateTime } from '../lib/format';
 
 const misfireOptions = [
   { value: 'RUN_ONCE', label: 'Chạy bù 1 lần (RUN_ONCE)' },
   { value: 'SKIP', label: 'Bỏ qua (SKIP)' },
 ] satisfies { value: MisfirePolicy; label: string }[];
+
+const modeOptions = [
+  { value: 'minutes', label: 'Mỗi N phút' },
+  { value: 'hourly', label: 'Mỗi giờ' },
+  { value: 'hours', label: 'Mỗi N giờ' },
+  { value: 'daily', label: 'Hằng ngày' },
+  { value: 'weekly', label: 'Hằng tuần' },
+  { value: 'monthly', label: 'Hằng tháng' },
+  { value: 'advanced', label: 'Nâng cao (nhập cron)' },
+] satisfies { value: CronMode; label: string }[];
+
+const weekdayOptions = [
+  { value: 1, label: 'Thứ 2' },
+  { value: 2, label: 'Thứ 3' },
+  { value: 3, label: 'Thứ 4' },
+  { value: 4, label: 'Thứ 5' },
+  { value: 5, label: 'Thứ 6' },
+  { value: 6, label: 'Thứ 7' },
+  { value: 0, label: 'Chủ nhật' },
+];
+
+const ianaTimezones =
+  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
 
 function misfireLabel(value: MisfirePolicy): string {
   return misfireOptions.find((option) => option.value === value)?.label ?? value;
@@ -36,12 +66,39 @@ function errorMessage(error: unknown, fallback: string): string {
   return `${error.message} ${error.details.map((detail) => detail.reason).join('; ')}`;
 }
 
-const ianaTimezones =
-  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
-
 function timezoneOptions(current: string) {
   const zones = ianaTimezones.includes(current) ? ianaTimezones : [current, ...ianaTimezones];
   return zones.map((zone) => ({ value: zone, label: zone }));
+}
+
+function clampInt(value: number | null, fallback: number, min: number, max: number): number {
+  if (value === null || Number.isNaN(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+interface NumberFieldProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}
+
+function NumberField({ label, value, min, max, onChange }: NumberFieldProps) {
+  return (
+    <div style={{ display: 'inline-flex', flexDirection: 'column', gap: 4 }}>
+      <Typography.Text>{label}</Typography.Text>
+      <InputNumber
+        aria-label={label}
+        min={min}
+        max={max}
+        precision={0}
+        value={value}
+        onChange={(next) => onChange(clampInt(next, value, min, max))}
+        style={{ width: 120 }}
+      />
+    </div>
+  );
 }
 
 interface ScheduleFormValues {
@@ -66,12 +123,51 @@ function ScheduleModal({
   onCancel,
   onSubmit,
 }: ScheduleModalProps) {
-  const [form] = Form.useForm<ScheduleFormValues>();
-  const cronExpr = Form.useWatch('cronExpr', form) ?? (editing ? editing.cronExpr : '');
-  const misfirePolicy =
-    Form.useWatch('misfirePolicy', form) ?? (editing ? editing.misfirePolicy : 'RUN_ONCE');
+  const [draft, setDraft] = useState<CronDraft>(() =>
+    editing ? parseCron(editing.cronExpr) : defaultCronDraft,
+  );
+  const [misfirePolicy, setMisfirePolicy] = useState<MisfirePolicy>(
+    editing ? editing.misfirePolicy : 'RUN_ONCE',
+  );
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const cronExpr = draft.mode === 'advanced' ? draft.advanced.trim() : buildCron(draft);
   const unchanged =
     editing !== null && cronExpr === editing.cronExpr && misfirePolicy === editing.misfirePolicy;
+
+  function update(patch: Partial<CronDraft>) {
+    setFormError(null);
+    setDraft((prev) => ({ ...prev, ...patch }));
+  }
+
+  function changeMode(mode: CronMode) {
+    setFormError(null);
+    setDraft((prev) => ({
+      ...prev,
+      mode,
+      ...(mode === 'advanced' && prev.mode !== 'advanced'
+        ? { advanced: buildCron(prev) || prev.advanced }
+        : {}),
+    }));
+  }
+
+  function submit() {
+    if (draft.mode === 'weekly' && draft.weekdays.length === 0) {
+      setFormError('Chọn ít nhất một thứ trong tuần.');
+      return;
+    }
+    if (!cronExpr) {
+      setFormError(
+        draft.mode === 'advanced' ? 'Nhập cron expression.' : 'Chưa tạo được cron hợp lệ.',
+      );
+      return;
+    }
+    setFormError(null);
+    onSubmit({ cronExpr, misfirePolicy });
+  }
+
+  const shownError = formError ?? (error ? errorMessage(error, 'Không lưu được lịch.') : null);
+
   return (
     <Modal
       open
@@ -84,45 +180,175 @@ function ScheduleModal({
       closable={!saving}
       maskClosable={!saving}
       keyboard={!saving}
-      onOk={() => form.submit()}
+      onOk={submit}
       onCancel={onCancel}
     >
-      {error ? (
-        <Alert
-          type="error"
-          showIcon
-          message={errorMessage(error, 'Không lưu được lịch.')}
-          style={{ marginBottom: 12 }}
-        />
+      {shownError ? (
+        <Alert type="error" showIcon message={shownError} style={{ marginBottom: 12 }} />
       ) : null}
-      <Form<ScheduleFormValues>
-        form={form}
-        layout="vertical"
-        initialValues={
-          editing
-            ? { cronExpr: editing.cronExpr, misfirePolicy: editing.misfirePolicy }
-            : { cronExpr: '', misfirePolicy: 'RUN_ONCE' }
-        }
-        onFinish={onSubmit}
-      >
-        <Form.Item
-          label="Cron (5 trường)"
-          name="cronExpr"
-          rules={[{ required: true, whitespace: true, message: 'Nhập cron expression' }]}
-        >
-          <Input placeholder="*/5 * * * *" />
-        </Form.Item>
-        <Form.Item label="Khi lỡ lịch" name="misfirePolicy">
-          <Select options={misfireOptions} />
-        </Form.Item>
-      </Form>
-      <Typography.Text type="secondary">
-        {editing
-          ? `Lịch giữ timezone ${editing.timezone}; đổi timezone tài khoản không ảnh hưởng lịch đã tạo.`
-          : accountTimezone
-            ? `Lịch mới dùng timezone tài khoản hiện tại (${accountTimezone}).`
-            : 'Chưa tải được timezone tài khoản; lịch mới vẫn dùng timezone lưu trên server.'}
-      </Typography.Text>
+      <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        <div>
+          <Typography.Text strong>Kiểu lặp</Typography.Text>
+          <div style={{ marginTop: 4 }}>
+            <Select
+              aria-label="Kiểu lặp"
+              value={draft.mode}
+              onChange={changeMode}
+              options={modeOptions}
+              style={{ width: '100%' }}
+            />
+          </div>
+        </div>
+
+        <Space wrap align="end">
+          {draft.mode === 'minutes' ? (
+            <NumberField
+              label="Số phút"
+              value={draft.minutesInterval}
+              min={1}
+              max={59}
+              onChange={(value) => update({ minutesInterval: value })}
+            />
+          ) : null}
+          {draft.mode === 'hourly' ? (
+            <NumberField
+              label="Phút"
+              value={draft.minute}
+              min={0}
+              max={59}
+              onChange={(value) => update({ minute: value })}
+            />
+          ) : null}
+          {draft.mode === 'hours' ? (
+            <>
+              <NumberField
+                label="Số giờ"
+                value={draft.hoursInterval}
+                min={1}
+                max={23}
+                onChange={(value) => update({ hoursInterval: value })}
+              />
+              <NumberField
+                label="Phút"
+                value={draft.minute}
+                min={0}
+                max={59}
+                onChange={(value) => update({ minute: value })}
+              />
+            </>
+          ) : null}
+          {draft.mode === 'daily' ? (
+            <>
+              <NumberField
+                label="Giờ"
+                value={draft.hour}
+                min={0}
+                max={23}
+                onChange={(value) => update({ hour: value })}
+              />
+              <NumberField
+                label="Phút"
+                value={draft.minute}
+                min={0}
+                max={59}
+                onChange={(value) => update({ minute: value })}
+              />
+            </>
+          ) : null}
+          {draft.mode === 'weekly' ? (
+            <>
+              <div style={{ display: 'inline-flex', flexDirection: 'column', gap: 4 }}>
+                <Typography.Text>Thứ trong tuần</Typography.Text>
+                <Select
+                  mode="multiple"
+                  aria-label="Thứ trong tuần"
+                  value={draft.weekdays}
+                  onChange={(values) => update({ weekdays: values })}
+                  options={weekdayOptions}
+                  style={{ minWidth: 260 }}
+                  placeholder="Chọn thứ"
+                />
+              </div>
+              <NumberField
+                label="Giờ"
+                value={draft.hour}
+                min={0}
+                max={23}
+                onChange={(value) => update({ hour: value })}
+              />
+              <NumberField
+                label="Phút"
+                value={draft.minute}
+                min={0}
+                max={59}
+                onChange={(value) => update({ minute: value })}
+              />
+            </>
+          ) : null}
+          {draft.mode === 'monthly' ? (
+            <>
+              <NumberField
+                label="Ngày trong tháng"
+                value={draft.dayOfMonth}
+                min={1}
+                max={31}
+                onChange={(value) => update({ dayOfMonth: value })}
+              />
+              <NumberField
+                label="Giờ"
+                value={draft.hour}
+                min={0}
+                max={23}
+                onChange={(value) => update({ hour: value })}
+              />
+              <NumberField
+                label="Phút"
+                value={draft.minute}
+                min={0}
+                max={59}
+                onChange={(value) => update({ minute: value })}
+              />
+            </>
+          ) : null}
+          {draft.mode === 'advanced' ? (
+            <div style={{ width: '100%' }}>
+              <Typography.Text>Cron (5 trường)</Typography.Text>
+              <Input
+                aria-label="Cron (5 trường)"
+                value={draft.advanced}
+                onChange={(event) => update({ advanced: event.target.value })}
+                placeholder="0 8 * * *"
+                style={{ marginTop: 4 }}
+              />
+            </div>
+          ) : null}
+        </Space>
+
+        <div>
+          <Typography.Text strong>Khi lỡ lịch</Typography.Text>
+          <div style={{ marginTop: 4 }}>
+            <Select
+              aria-label="Khi lỡ lịch"
+              value={misfirePolicy}
+              onChange={setMisfirePolicy}
+              options={misfireOptions}
+              style={{ width: '100%' }}
+            />
+          </div>
+        </div>
+
+        <Typography.Text type="secondary">
+          <span>{describeCron(draft)}</span> —{' '}
+          <Typography.Text code>{cronExpr || '—'}</Typography.Text>
+        </Typography.Text>
+        <Typography.Text type="secondary">
+          {editing
+            ? `Lịch giữ timezone ${editing.timezone}; đổi timezone tài khoản không ảnh hưởng lịch đã tạo.`
+            : accountTimezone
+              ? `Lịch mới dùng timezone tài khoản hiện tại (${accountTimezone}).`
+              : 'Chưa tải được timezone tài khoản; lịch mới vẫn dùng timezone lưu trên server.'}
+        </Typography.Text>
+      </Space>
     </Modal>
   );
 }
@@ -324,11 +550,7 @@ export function ScheduleSection({ workflowId }: { workflowId: string }) {
                   cancelText="Hủy"
                   onConfirm={() => remove.mutate(row.id)}
                 >
-                  <Button
-                    size="small"
-                    danger
-                    aria-label={`Xóa lịch ${row.cronExpr}`}
-                  >
+                  <Button size="small" danger aria-label={`Xóa lịch ${row.cronExpr}`}>
                     Xóa
                   </Button>
                 </Popconfirm>
