@@ -19,6 +19,7 @@ import { listWorkflowExecutions, startExecution } from '../api/executions';
 import { ApiError } from '../api/client';
 import type { ExecutionStatus, WorkflowStep } from '../api/types';
 import { ExecutionTable } from '../components/ExecutionTable';
+import { ScheduleSection } from '../components/ScheduleSection';
 import { formatDateTime } from '../lib/format';
 
 const statuses: ExecutionStatus[] = [
@@ -130,6 +131,8 @@ export function WorkflowDetailPage() {
           pagination={false}
         />
       </Card>
+
+      <ScheduleSection workflowId={workflow.data.id} />
 
       <Card
         size="small"
