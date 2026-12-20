@@ -74,7 +74,7 @@ npm run db:reset
 ### Web app (`web/`)
 
 - React + Vite + Ant Design; dev server `http://localhost:5173`, proxy `/api` → `http://localhost:3000`.
-- Trang: đăng nhập/đăng ký, dashboard, danh sách + editor workflow, chi tiết workflow/execution (log, retry, cancel), secrets.
+- Trang: đăng nhập/đăng ký, dashboard, danh sách + editor workflow, chi tiết workflow (các bước, lịch cron, đổi timezone tài khoản)/execution (log, retry, cancel), secrets.
 - JWT lưu `localStorage` (1 giờ, không refresh); gặp 401 sẽ xóa session và về trang đăng nhập.
 - Production: `npm run build:web`, phục vụ `web/dist` và đặt `VITE_API_BASE_URL` trỏ tới API nếu khác origin.
 

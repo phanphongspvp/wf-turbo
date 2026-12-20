@@ -4,6 +4,38 @@ export interface AuthUser {
   createdAt: string;
 }
 
+export interface Me {
+  id: string;
+  email: string;
+  timezone: string;
+}
+
+export type MisfirePolicy = 'SKIP' | 'RUN_ONCE';
+
+export interface Schedule {
+  id: string;
+  workflowId: string;
+  cronExpr: string;
+  timezone: string;
+  misfirePolicy: MisfirePolicy;
+  isActive: boolean;
+  nextRunAt: string;
+  lastRunAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateScheduleInput {
+  cronExpr: string;
+  misfirePolicy?: MisfirePolicy;
+}
+
+export interface UpdateScheduleInput {
+  cronExpr?: string;
+  misfirePolicy?: MisfirePolicy;
+  isActive?: boolean;
+}
+
 export interface LoginResponse {
   user: AuthUser;
   accessToken: string;
