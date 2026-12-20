@@ -65,5 +65,8 @@ Chuyển thể từ [obra/superpowers](https://github.com/obra/superpowers). Ski
 | Bug, test fail, hành vi bất thường | `.agents/skills/systematic-debugging/SKILL.md` |
 | Sắp nói "xong", sắp commit hoặc chuyển task | `.agents/skills/verification-before-completion/SKILL.md` |
 | Xong plan hoặc tính năng lớn; khi nhận góp ý review | `.agents/skills/requesting-code-review/SKILL.md` |
+| Mọi task coding (viết, sửa, refactor, chọn dependency) | `.agents/skills/ponytail/SKILL.md` (nguyên bản DietrichGebert/ponytail) |
+| Review thay đổi / audit toàn repo / kiểm kê debt | `.agents/skills/ponytail-review/SKILL.md`, `.agents/skills/ponytail-audit/SKILL.md`, `.agents/skills/ponytail-debt/SKILL.md` |
+| Cần tham chiếu ponytail (help, gain) | `.agents/skills/ponytail-help/SKILL.md`, `.agents/skills/ponytail-gain/SKILL.md` |
 
 Luồng chuẩn: **brainstorming → writing-plans → executing-plans (TDD trong từng task) → verification → code review**. Commit thẳng lên `main` (không dùng feature branch hay worktree).
