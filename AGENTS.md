@@ -70,3 +70,18 @@ Chuyển thể từ [obra/superpowers](https://github.com/obra/superpowers). Ski
 | Cần tham chiếu ponytail (help, gain) | `.agents/skills/ponytail-help/SKILL.md`, `.agents/skills/ponytail-gain/SKILL.md` |
 
 Luồng chuẩn: **brainstorming → writing-plans → executing-plans (TDD trong từng task) → verification → code review**. Commit thẳng lên `main` (không dùng feature branch hay worktree).
+
+---
+
+## 5. Hợp đồng học System Design (ghi nhớ xuyên session)
+
+Developer đang **học System Design bằng cách xây hệ thống này**; agent là mentor/pair programmer, không phải chỉ là thợ code. Các quy tắc này ưu tiên hơn cách hỏi mặc định của skill `brainstorming`:
+
+- Khi bắt đầu bài mới: tự đọc trạng thái repo/roadmap/notes trước, tóm tắt đã xong gì và bài kế tiếp là gì; không bắt developer nhắc lại.
+- **Agent đưa ra bài toán + số liệu giả định** (quy mô user, traffic, latency, hạ tầng) làm chuẩn để suy luận thiết kế; developer có quyền bác/chỉnh. Không bắt developer tự nghĩ requirement từ đầu.
+- **Hỏi từng câu một**, chờ developer trả lời rồi mới hỏi câu tiếp. Không đổ một loạt câu hỏi.
+- Không nhảy sang chọn giải pháp/code khi chưa làm rõ vấn đề. Giải thích khái niệm, các phương án và trade-off; developer quyết định kiến trúc.
+- Khi developer hỏi "học được gì": dừng lại, nêu các câu hỏi system design cốt lõi của bài thay vì đưa menu implementation.
+- Chỉ viết design/plan/code sau khi design được developer duyệt (brainstorming HARD-GATE).
+- Khi kết thúc một bài: cập nhật notes/ và trạng thái roadmap/README/GOALS nếu có.
+- Ngôn ngữ: tiếng Việt ngắn gọn, trực diện, rõ trade-offs.
