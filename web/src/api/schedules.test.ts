@@ -20,7 +20,9 @@ describe('schedules API', () => {
 
     await listSchedules('wf-1');
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/workflows/wf-1/schedules');
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/v1/workflows/wf-1/schedules');
+    expect(init.method ?? 'GET').toBe('GET');
   });
 
   it('createSchedule POST JSON body và trả schedule', async () => {

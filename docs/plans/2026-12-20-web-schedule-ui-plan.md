@@ -86,3 +86,12 @@
 - [x] **Step 1:** Cập nhật README phần Web app.
 - [x] **Step 2:** Chạy `npm run build`, `npm run lint`, `npm run debt:check`, `npm run techdebt:check`, `npm test`, `npm run test:web` → tất cả PASS.
 - [x] **Step 3:** Commit `docs: mention schedule UI in web app`.
+
+## Review fixes (2026-12-20)
+
+- Hiển thị lỗi `GET /me`; bỏ fallback `UTC` gây hiểu nhầm khi chưa tải được timezone.
+- Timezone tài khoản dùng Select IANA (`Intl.supportedValuesOf('timeZone')`) đúng design.
+- Lỗi validation hiển thị thêm `details[].reason` (lý do cron sai).
+- Sửa lịch không đổi field → disable nút Lưu; chặn Hủy/Esc/mask khi đang lưu.
+- Thêm `aria-label` cho Switch và nút Sửa/Xóa theo từng dòng.
+- Bổ sung test: lỗi `GET /me`, lỗi validation có details, sửa không đổi, xoá chưa gọi API trước xác nhận; test API assert method GET.

@@ -72,7 +72,9 @@ describe('ScheduleSection', () => {
     expect(await screen.findByText('0 8 * * *')).toBeTruthy();
     expect(screen.getByText('Chạy bù 1 lần (RUN_ONCE)')).toBeTruthy();
     expect(screen.getByText('Asia/Ho_Chi_Minh')).toBeTruthy();
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
+    expect(
+      screen.getByRole('switch', { name: 'Bật lịch 0 8 * * *' }).getAttribute('aria-checked'),
+    ).toBe('true');
     expect(listSchedules).toHaveBeenCalledWith('wf-1');
   });
 
@@ -98,7 +100,8 @@ describe('ScheduleSection', () => {
       new ApiError({
         status: 400,
         code: 'VALIDATION_ERROR',
-        message: 'Cron phải đúng 5 trường và hợp lệ',
+        message: 'Dữ liệu đầu vào không hợp lệ.',
+        details: [{ field: 'cronExpr', reason: 'Cron phải đúng 5 trường và hợp lệ' }],
       }),
     );
     const browser = userEvent.setup();
@@ -109,7 +112,9 @@ describe('ScheduleSection', () => {
     await browser.type(await screen.findByLabelText('Cron (5 trường)'), 'bad cron');
     await browser.click(screen.getByRole('button', { name: 'Lưu' }));
 
-    expect(await screen.findByText('Cron phải đúng 5 trường và hợp lệ')).toBeTruthy();
+    expect(
+      await screen.findByText('Dữ liệu đầu vào không hợp lệ. Cron phải đúng 5 trường và hợp lệ'),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Cron (5 trường)')).toBeTruthy();
   });
 
@@ -118,7 +123,7 @@ describe('ScheduleSection', () => {
     renderSection();
     await screen.findByText('0 8 * * *');
 
-    await browser.click(screen.getByRole('button', { name: 'Sửa' }));
+    await browser.click(screen.getByRole('button', { name: 'Sửa lịch 0 8 * * *' }));
     const input = await screen.findByLabelText('Cron (5 trường)');
     expect((input as HTMLInputElement).value).toBe('0 8 * * *');
     await browser.clear(input);
@@ -135,7 +140,7 @@ describe('ScheduleSection', () => {
     renderSection();
     await screen.findByText('0 8 * * *');
 
-    await browser.click(screen.getByRole('switch'));
+    await browser.click(screen.getByRole('switch', { name: 'Bật lịch 0 8 * * *' }));
 
     await waitFor(() => {
       expect(updateSchedule).toHaveBeenCalledWith('s1', { isActive: false });
@@ -147,7 +152,8 @@ describe('ScheduleSection', () => {
     renderSection();
     await screen.findByText('0 8 * * *');
 
-    await browser.click(screen.getByRole('button', { name: 'Xóa' }));
+    await browser.click(screen.getByRole('button', { name: 'Xóa lịch 0 8 * * *' }));
+    expect(deleteSchedule).not.toHaveBeenCalled();
     await browser.click(await screen.findByRole('button', { name: 'Xoá lịch' }));
 
     await waitFor(() => {
@@ -155,18 +161,39 @@ describe('ScheduleSection', () => {
     });
   });
 
-  it('đổi timezone tài khoản', async () => {
+  it('sửa lịch không đổi gì thì không cho lưu', async () => {
     const browser = userEvent.setup();
     renderSection();
-    const input = await screen.findByLabelText('Timezone tài khoản');
-    expect((input as HTMLInputElement).value).toBe('UTC');
+    await screen.findByText('0 8 * * *');
 
-    await browser.clear(input);
-    await browser.type(input, 'Asia/Ho_Chi_Minh');
+    await browser.click(screen.getByRole('button', { name: 'Sửa lịch 0 8 * * *' }));
+    const saveButton = await screen.findByRole('button', { name: 'Lưu' });
+    expect(saveButton.hasAttribute('disabled')).toBe(true);
+    expect(updateSchedule).not.toHaveBeenCalled();
+  });
+
+  it('hiển thị lỗi khi không tải được timezone tài khoản', async () => {
+    vi.mocked(getMe).mockRejectedValue(
+      new ApiError({ status: 500, code: 'INTERNAL_ERROR', message: 'Lỗi máy chủ.' }),
+    );
+    renderSection();
+
+    expect(await screen.findByText('Lỗi máy chủ.')).toBeTruthy();
+  });
+
+  it('đổi timezone tài khoản qua select IANA', async () => {
+    const browser = userEvent.setup();
+    renderSection();
+    const select = await screen.findByRole('combobox', { name: 'Timezone tài khoản' });
+    expect(screen.getByTitle('UTC')).toBeTruthy();
+
+    await browser.click(select);
+    await browser.type(select, 'Asia/Tokyo');
+    await browser.click(await screen.findByTitle('Asia/Tokyo'));
     await browser.click(screen.getByRole('button', { name: 'Lưu timezone' }));
 
     await waitFor(() => {
-      expect(updateTimezone).toHaveBeenCalledWith('Asia/Ho_Chi_Minh');
+      expect(updateTimezone).toHaveBeenCalledWith('Asia/Tokyo');
     });
   });
 });

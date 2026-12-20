@@ -21,7 +21,10 @@ describe('me API', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(getMe()).resolves.toMatchObject({ timezone: 'UTC' });
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/me');
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/v1/me');
+    expect(init.method ?? 'GET').toBe('GET');
   });
 
   it('updateTimezone PATCH /me với timezone', async () => {

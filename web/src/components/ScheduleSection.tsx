@@ -31,7 +31,17 @@ function misfireLabel(value: MisfirePolicy): string {
 }
 
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
+  if (!(error instanceof ApiError)) return fallback;
+  if (!error.details?.length) return error.message;
+  return `${error.message} ${error.details.map((detail) => detail.reason).join('; ')}`;
+}
+
+const ianaTimezones =
+  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
+
+function timezoneOptions(current: string) {
+  const zones = ianaTimezones.includes(current) ? ianaTimezones : [current, ...ianaTimezones];
+  return zones.map((zone) => ({ value: zone, label: zone }));
 }
 
 interface ScheduleFormValues {
@@ -57,6 +67,11 @@ function ScheduleModal({
   onSubmit,
 }: ScheduleModalProps) {
   const [form] = Form.useForm<ScheduleFormValues>();
+  const cronExpr = Form.useWatch('cronExpr', form) ?? (editing ? editing.cronExpr : '');
+  const misfirePolicy =
+    Form.useWatch('misfirePolicy', form) ?? (editing ? editing.misfirePolicy : 'RUN_ONCE');
+  const unchanged =
+    editing !== null && cronExpr === editing.cronExpr && misfirePolicy === editing.misfirePolicy;
   return (
     <Modal
       open
@@ -64,6 +79,11 @@ function ScheduleModal({
       okText="Lưu"
       cancelText="Hủy"
       confirmLoading={saving}
+      okButtonProps={{ disabled: unchanged }}
+      cancelButtonProps={{ disabled: saving }}
+      closable={!saving}
+      maskClosable={!saving}
+      keyboard={!saving}
       onOk={() => form.submit()}
       onCancel={onCancel}
     >
@@ -99,7 +119,9 @@ function ScheduleModal({
       <Typography.Text type="secondary">
         {editing
           ? `Lịch giữ timezone ${editing.timezone}; đổi timezone tài khoản không ảnh hưởng lịch đã tạo.`
-          : `Lịch mới dùng timezone tài khoản hiện tại (${accountTimezone ?? 'UTC'}).`}
+          : accountTimezone
+            ? `Lịch mới dùng timezone tài khoản hiện tại (${accountTimezone}).`
+            : 'Chưa tải được timezone tài khoản; lịch mới vẫn dùng timezone lưu trên server.'}
       </Typography.Text>
     </Modal>
   );
@@ -121,10 +143,13 @@ function TimezoneSetting({ current }: { current: string }) {
     <Space direction="vertical" size={4} style={{ width: '100%', marginBottom: 12 }}>
       <Space wrap>
         <Typography.Text strong>Timezone tài khoản:</Typography.Text>
-        <Input
+        <Select
           aria-label="Timezone tài khoản"
+          showSearch
+          optionFilterProp="label"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={setValue}
+          options={timezoneOptions(current)}
           style={{ width: 240 }}
           placeholder="Asia/Ho_Chi_Minh"
         />
@@ -209,6 +234,7 @@ export function ScheduleSection({ workflowId }: { workflowId: string }) {
   };
 
   const closeModal = () => {
+    if (save.isPending) return;
     save.reset();
     setOpen(false);
     setEditing(null);
@@ -224,6 +250,14 @@ export function ScheduleSection({ workflowId }: { workflowId: string }) {
         </Button>
       }
     >
+      {me.error ? (
+        <Alert
+          type="error"
+          showIcon
+          message={errorMessage(me.error, 'Không tải được timezone tài khoản.')}
+          style={{ marginBottom: 12 }}
+        />
+      ) : null}
       {me.data ? <TimezoneSetting key={me.data.timezone} current={me.data.timezone} /> : null}
       {schedules.error ? (
         <Alert
@@ -255,6 +289,7 @@ export function ScheduleSection({ workflowId }: { workflowId: string }) {
             dataIndex: 'isActive',
             render: (_: unknown, row: Schedule) => (
               <Switch
+                aria-label={`Bật lịch ${row.cronExpr}`}
                 checked={row.isActive}
                 loading={toggle.isPending && toggle.variables?.id === row.id}
                 onChange={() => toggle.mutate(row)}
@@ -276,7 +311,11 @@ export function ScheduleSection({ workflowId }: { workflowId: string }) {
             key: 'actions',
             render: (_: unknown, row: Schedule) => (
               <Space>
-                <Button size="small" onClick={() => openEdit(row)}>
+                <Button
+                  size="small"
+                  aria-label={`Sửa lịch ${row.cronExpr}`}
+                  onClick={() => openEdit(row)}
+                >
                   Sửa
                 </Button>
                 <Popconfirm
@@ -285,7 +324,11 @@ export function ScheduleSection({ workflowId }: { workflowId: string }) {
                   cancelText="Hủy"
                   onConfirm={() => remove.mutate(row.id)}
                 >
-                  <Button size="small" danger>
+                  <Button
+                    size="small"
+                    danger
+                    aria-label={`Xóa lịch ${row.cronExpr}`}
+                  >
                     Xóa
                   </Button>
                 </Popconfirm>
