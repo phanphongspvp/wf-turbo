@@ -142,11 +142,13 @@ export function describeCron(draft: CronDraft): string {
       return `Mỗi ${draft.hoursInterval} giờ vào phút ${draft.minute}`;
     case 'daily':
       return `Hằng ngày lúc ${time}`;
-    case 'weekly':
+    case 'weekly': {
+      if (draft.weekdays.length === 0) return 'Hằng tuần (chưa chọn thứ)';
       return `Hằng tuần vào ${[...draft.weekdays]
         .sort((a, b) => a - b)
         .map((day) => weekdayLabels[day] ?? '')
         .join(', ')} lúc ${time}`;
+    }
     case 'monthly':
       return `Hằng tháng vào ngày ${draft.dayOfMonth} lúc ${time}`;
     case 'advanced':

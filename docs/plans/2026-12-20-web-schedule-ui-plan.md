@@ -102,3 +102,11 @@
 - [x] Modal thay ô cron bằng Select kiểu lặp + trường số/thứ/ngày; preview mô tả + cron; giữ timezone/misfire/lỗi backend.
 - [x] Sửa lịch parse về form; cron không parse được mở Nâng cao giữ nguyên.
 - [x] Test component: tạo Mỗi N phút, Hằng ngày 08:00, lỗi backend, sửa giờ, Nâng cao, cron phức tạp, bật/tắt, xoá, không đổi, timezone.
+
+## Review round 2 (cron builder) — đã xử lý
+
+- Giữ nguyên cron tùy chỉnh khi đổi mode qua lại (chỉ tự điền Nâng cao từ builder khi chưa từng sửa Nâng cao).
+- So sánh cron tương đương sau chuẩn hóa để không bật Lưu/không gửi PATCH cron khi không đổi hành vi.
+- Xóa lỗi backend (`save.reset`) khi người dùng sửa form.
+- Preview tuần rỗng hiển thị “Hằng tuần (chưa chọn thứ)” thay vì chuỗi dị dạng.
+- Bổ sung test: Chủ nhật, đổi mode qua lại giữ cron, chuẩn hóa `*/1`, revert thì disable Lưu, lỗi backend tự xóa, các mode giờ/giờ-N/tháng, giá trị ngoài miền.

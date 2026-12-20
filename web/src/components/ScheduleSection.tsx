@@ -56,6 +56,10 @@ const weekdayOptions = [
 const ianaTimezones =
   typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
 
+function cronEqual(a: string, b: string): boolean {
+  return a === b || a === buildCron(parseCron(b));
+}
+
 function misfireLabel(value: MisfirePolicy): string {
   return misfireOptions.find((option) => option.value === value)?.label ?? value;
 }
@@ -112,6 +116,7 @@ interface ScheduleModalProps {
   saving: boolean;
   error: Error | null;
   onCancel: () => void;
+  onDirty: () => void;
   onSubmit: (values: ScheduleFormValues) => void;
 }
 
@@ -121,10 +126,14 @@ function ScheduleModal({
   saving,
   error,
   onCancel,
+  onDirty,
   onSubmit,
 }: ScheduleModalProps) {
   const [draft, setDraft] = useState<CronDraft>(() =>
     editing ? parseCron(editing.cronExpr) : defaultCronDraft,
+  );
+  const [advancedTouched, setAdvancedTouched] = useState(
+    () => editing !== null && parseCron(editing.cronExpr).mode === 'advanced',
   );
   const [misfirePolicy, setMisfirePolicy] = useState<MisfirePolicy>(
     editing ? editing.misfirePolicy : 'RUN_ONCE',
@@ -133,19 +142,23 @@ function ScheduleModal({
 
   const cronExpr = draft.mode === 'advanced' ? draft.advanced.trim() : buildCron(draft);
   const unchanged =
-    editing !== null && cronExpr === editing.cronExpr && misfirePolicy === editing.misfirePolicy;
+    editing !== null &&
+    cronEqual(cronExpr, editing.cronExpr) &&
+    misfirePolicy === editing.misfirePolicy;
 
   function update(patch: Partial<CronDraft>) {
     setFormError(null);
+    onDirty();
     setDraft((prev) => ({ ...prev, ...patch }));
   }
 
   function changeMode(mode: CronMode) {
     setFormError(null);
+    onDirty();
     setDraft((prev) => ({
       ...prev,
       mode,
-      ...(mode === 'advanced' && prev.mode !== 'advanced'
+      ...(mode === 'advanced' && prev.mode !== 'advanced' && !advancedTouched
         ? { advanced: buildCron(prev) || prev.advanced }
         : {}),
     }));
@@ -316,7 +329,10 @@ function ScheduleModal({
               <Input
                 aria-label="Cron (5 trường)"
                 value={draft.advanced}
-                onChange={(event) => update({ advanced: event.target.value })}
+                onChange={(event) => {
+                  setAdvancedTouched(true);
+                  update({ advanced: event.target.value });
+                }}
                 placeholder="0 8 * * *"
                 style={{ marginTop: 4 }}
               />
@@ -330,7 +346,10 @@ function ScheduleModal({
             <Select
               aria-label="Khi lỡ lịch"
               value={misfirePolicy}
-              onChange={setMisfirePolicy}
+              onChange={(value) => {
+                setMisfirePolicy(value);
+                onDirty();
+              }}
               options={misfireOptions}
               style={{ width: '100%' }}
             />
@@ -416,7 +435,7 @@ export function ScheduleSection({ workflowId }: { workflowId: string }) {
     mutationFn: (values: ScheduleFormValues) => {
       if (!editing) return createSchedule(workflowId, values);
       const input: UpdateScheduleInput = {};
-      if (values.cronExpr !== editing.cronExpr) input.cronExpr = values.cronExpr;
+      if (!cronEqual(values.cronExpr, editing.cronExpr)) input.cronExpr = values.cronExpr;
       if (values.misfirePolicy !== editing.misfirePolicy) input.misfirePolicy = values.misfirePolicy;
       return updateSchedule(editing.id, input);
     },
@@ -566,6 +585,9 @@ export function ScheduleSection({ workflowId }: { workflowId: string }) {
           saving={save.isPending}
           error={save.error}
           onCancel={closeModal}
+          onDirty={() => {
+            if (!save.isPending) save.reset();
+          }}
           onSubmit={(values) => save.mutate(values)}
         />
       ) : null}

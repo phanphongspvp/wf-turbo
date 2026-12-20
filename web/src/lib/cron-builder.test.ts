@@ -34,6 +34,16 @@ describe('cron-builder', () => {
     expect(parseCron('0 0 1 * *')).toMatchObject({ mode: 'monthly', dayOfMonth: 1, hour: 0, minute: 0 });
   });
 
+  it('parseCron chuẩn hóa tương đương và từ chối giá trị ngoài miền', () => {
+    expect(parseCron('*/1 * * * *')).toMatchObject({ mode: 'minutes', minutesInterval: 1 });
+    expect(parseCron(' 0 8 * * * ')).toMatchObject({ mode: 'daily', hour: 8, minute: 0 });
+    expect(parseCron('0 8 * * 7')).toMatchObject({ mode: 'weekly', weekdays: [0] });
+    expect(parseCron('0 0 31 * *')).toMatchObject({ mode: 'monthly', dayOfMonth: 31 });
+    for (const invalid of ['0 8 * *', '60 8 * * *', '0 24 * * *', '0 8 32 * *']) {
+      expect(parseCron(invalid)).toMatchObject({ mode: 'advanced', advanced: invalid });
+    }
+  });
+
   it('parseCron cron phức tạp không dịch được → Nâng cao giữ nguyên chuỗi', () => {
     expect(parseCron('15,45 * * * *')).toMatchObject({
       mode: 'advanced',
@@ -78,6 +88,9 @@ describe('cron-builder', () => {
     ).toBe('Hằng tháng vào ngày 1 lúc 00:00');
     expect(describeCron({ ...defaultCronDraft, mode: 'advanced', advanced: '0 8 * * 1-5' })).toBe(
       'Cron tùy chỉnh',
+    );
+    expect(describeCron({ ...defaultCronDraft, mode: 'weekly', weekdays: [] })).toBe(
+      'Hằng tuần (chưa chọn thứ)',
     );
   });
 });
